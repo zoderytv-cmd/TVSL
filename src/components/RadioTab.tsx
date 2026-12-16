@@ -43,7 +43,11 @@ export function RadioTab({
     return stations.filter((s) => {
       if (selectedGenre !== 'all' && s.genre !== selectedGenre) return false;
       if (!q) return true;
-      return s.name.toLowerCase().includes(q) || s.genre.toLowerCase().includes(q);
+      return (
+        s.name.toLowerCase().includes(q) ||
+        s.genre.toLowerCase().includes(q) ||
+        (s.country?.toLowerCase().includes(q) ?? false)
+      );
     });
   }, [stations, selectedGenre, searchQuery]);
 

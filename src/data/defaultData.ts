@@ -133,6 +133,7 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
 ];
 
 export const RADIO_GENRES: RadioGenre[] = [
+  'Rádios do Brasil',
   'Lo-Fi / Chill Beats',
   'Pop & Hits Internacionais',
   'Rock Clássico',
@@ -141,6 +142,27 @@ export const RADIO_GENRES: RadioGenre[] = [
 ];
 
 export const DEFAULT_RADIO_STATIONS: RadioStation[] = [
+  {
+    id: 'br-jovem-pan-sp',
+    name: 'Jovem Pan 100.9 FM (SP)',
+    genre: 'Rádios do Brasil',
+    streamUrl: 'https://stream.zeno.fm/c45wbq2us3buv',
+    country: 'Brasil',
+  },
+  {
+    id: 'br-jovem-pan-mp3',
+    name: 'Jovem Pan FM 99.1 (MP3)',
+    genre: 'Rádios do Brasil',
+    streamUrl: 'https://8062.brasilstream.com.br/mp3',
+    country: 'Brasil',
+  },
+  {
+    id: 'br-radio-mix-sp',
+    name: 'Rádio Mix 106.3 FM (SP)',
+    genre: 'Rádios do Brasil',
+    streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULO.mp3',
+    country: 'Brasil',
+  },
   {
     id: 'lofi-groovesalad',
     name: 'SomaFM Groove Salad',

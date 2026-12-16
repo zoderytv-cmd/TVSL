@@ -425,6 +425,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       customCountry: 'Customizada',
       removeAria: 'Remover rádio',
       genres: {
+        'Rádios do Brasil': 'Rádios do Brasil',
         'Lo-Fi / Chill Beats': 'Lo-Fi / Chill Beats',
         'Pop & Hits Internacionais': 'Pop & Hits Internacionais',
         'Rock Clássico': 'Rock Clássico',
@@ -765,6 +766,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       customCountry: 'Custom',
       removeAria: 'Remove station',
       genres: {
+        'Rádios do Brasil': 'Brazilian Radio',
         'Lo-Fi / Chill Beats': 'Lo-Fi / Chill Beats',
         'Pop & Hits Internacionais': 'Pop & International Hits',
         'Rock Clássico': 'Classic Rock',

@@ -17,6 +17,7 @@ export interface CatalogItem {
 }
 
 export type RadioGenre =
+  | 'Rádios do Brasil'
   | 'Lo-Fi / Chill Beats'
   | 'Pop & Hits Internacionais'
   | 'Rock Clássico'
