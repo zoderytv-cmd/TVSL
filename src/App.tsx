@@ -7,6 +7,7 @@ import {
   EyeOff,
   Globe,
   LayoutGrid,
+  MonitorPlay,
   Radio,
   Search,
   Settings,
@@ -28,6 +29,7 @@ import { PersistentRadioBar } from './components/PersistentRadioBar';
 import { PrimfeedTab } from './components/PrimfeedTab';
 import { RadioTab } from './components/RadioTab';
 import { StoreTab } from './components/StoreTab';
+import { StreamingTab } from './components/StreamingTab';
 import { YouTubeTab } from './components/YouTubeTab';
 import {
   DEFAULT_ADMIN_PIN,
@@ -79,6 +81,15 @@ const TAB_THEMES: Record<TvTab, TabTheme> = {
     accentHex: '#22d3ee',
     activeClass:
       'bg-[#06b6d4] text-slate-950 border-[#67e8f9] shadow-[0_0_28px_rgba(6,182,212,0.65)]',
+  },
+  streaming: {
+    bgHex: '#360722',
+    canvasGradient: 'linear-gradient(135deg, #4a0a2e 0%, #240417 55%, #3d0826 100%)',
+    headerBg: 'rgba(42, 6, 26, 0.82)',
+    glow: 'radial-gradient(circle at 18% 15%, rgba(236, 72, 153, 0.56), transparent 50%), radial-gradient(circle at 84% 80%, rgba(244, 114, 182, 0.28), transparent 48%)',
+    accentHex: '#f472b6',
+    activeClass:
+      'bg-[#ec4899] text-white border-[#fbcfe8] shadow-[0_0_28px_rgba(236,72,153,0.68)]',
   },
   radio: {
     bgHex: '#2b0938',
@@ -380,7 +391,12 @@ export default function App() {
   const handleTopSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
-    if (activeTab !== 'cinema' && activeTab !== 'radio' && activeTab !== 'store') {
+    if (
+      activeTab !== 'cinema' &&
+      activeTab !== 'radio' &&
+      activeTab !== 'store' &&
+      activeTab !== 'streaming'
+    ) {
       window.location.href = buildGoogleSearchUrl(searchQuery);
     }
   };
@@ -414,6 +430,12 @@ export default function App() {
         label: t.tabs.livetv,
         description: t.livetv.subtitle,
         icon: Tv,
+      },
+      {
+        id: 'streaming',
+        label: t.tabs.streaming,
+        description: t.streaming.subtitle,
+        icon: MonitorPlay,
       },
       {
         id: 'radio',
@@ -707,7 +729,7 @@ export default function App() {
 
           <nav
             aria-label="Canais da Smart TV"
-            className="flex-1 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2"
+            className="flex-1 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -719,13 +741,13 @@ export default function App() {
                   type="button"
                   onMouseEnter={playNavHover}
                   onClick={() => selectChannel(item.id)}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border flex items-center justify-center gap-2 text-sm sm:text-base font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs sm:text-sm xl:text-base font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
                     isActive
                       ? theme.activeClass
                       : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/10 text-slate-200 hover:text-white'
                   }`}
                 >
-                  <Icon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </button>
               );
@@ -760,6 +782,14 @@ export default function App() {
             <LiveTvTab
               onOpenExternal={(target) => setPendingRedirect(target)}
               t={t.livetv}
+            />
+          )}
+
+          {activeTab === 'streaming' && (
+            <StreamingTab
+              searchQuery={searchQuery}
+              onOpenExternal={(target) => setPendingRedirect(target)}
+              t={t.streaming}
             />
           )}
 
@@ -870,7 +900,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;

@@ -6,6 +6,7 @@ export interface Translations {
   tabs: {
     cinema: string;
     livetv: string;
+    streaming: string;
     radio: string;
     store: string;
     primfeed: string;
@@ -73,6 +74,15 @@ export interface Translations {
     homeHint: string;
     watchNow: string;
     freeTag: string;
+    platforms: Record<string, { categoryLabel: string; subtitle: string }>;
+  };
+  streaming: {
+    title: string;
+    subtitle: string;
+    homeHint: string;
+    openService: string;
+    loginTag: string;
+    noResults: string;
     platforms: Record<string, { categoryLabel: string; subtitle: string }>;
   };
   radio: {
@@ -255,6 +265,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tabs: {
       cinema: 'Cinema',
       livetv: 'TV Ao Vivo',
+      streaming: 'Streaming',
       radio: 'Rádios',
       store: 'Loja',
       primfeed: 'Primfeed',
@@ -350,6 +361,48 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'yt-movies': {
           categoryLabel: 'Acervo Oficial',
           subtitle: 'Seleção oficial de longas completos gratuitos no YouTube',
+        },
+      },
+    },
+    streaming: {
+      title: 'Serviços de Streaming',
+      subtitle: 'Acesse suas assinaturas favoritas diretamente na tela da TV (entre com sua conta)',
+      homeHint: 'Use a Casinha (Home) do Second Life para voltar à Smart TV',
+      openService: 'Abrir Serviço',
+      loginTag: 'Conta Própria',
+      noResults: 'Nenhum serviço encontrado para',
+      platforms: {
+        netflix: {
+          categoryLabel: 'Filmes & Séries',
+          subtitle: 'Séries originais, filmes premiados, animes e documentários',
+        },
+        max: {
+          categoryLabel: 'HBO & Warner',
+          subtitle: 'Produções HBO, Warner Bros., DC, séries e grandes estreias',
+        },
+        disney: {
+          categoryLabel: 'Disney & Marvel',
+          subtitle: 'Disney, Pixar, Marvel, Star Wars, National Geographic e ESPN',
+        },
+        globoplay: {
+          categoryLabel: 'Brasil & Ao Vivo',
+          subtitle: 'Novelas, séries nacionais, realities, esportes e TV Globo ao vivo',
+        },
+        prime: {
+          categoryLabel: 'Amazon Prime',
+          subtitle: 'Amazon Originals, sucessos de bilheteria e canais adicionais',
+        },
+        appletv: {
+          categoryLabel: 'Apple Originals',
+          subtitle: 'Séries exclusivas e filmes premiados Apple em alta definição',
+        },
+        paramount: {
+          categoryLabel: 'Cinema & Esportes',
+          subtitle: 'Sucessos Paramount, Showtime, Nickelodeon e futebol ao vivo',
+        },
+        crunchyroll: {
+          categoryLabel: 'Animes',
+          subtitle: 'O maior acervo oficial de animes legendados e dublados',
         },
       },
     },
@@ -552,6 +605,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
     tabs: {
       cinema: 'Cinema',
       livetv: 'Live TV',
+      streaming: 'Streaming',
       radio: 'Radio',
       store: 'Store',
       primfeed: 'Primfeed',
@@ -647,6 +701,48 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         'yt-movies': {
           categoryLabel: 'Official Library',
           subtitle: 'Official selection of full-length free movies on YouTube',
+        },
+      },
+    },
+    streaming: {
+      title: 'Streaming Services',
+      subtitle: 'Launch your favorite subscription platforms directly on the TV screen',
+      homeHint: 'Use the Second Life Home icon to return to the Smart TV',
+      openService: 'Open Service',
+      loginTag: 'Your Account',
+      noResults: 'No streaming services found for',
+      platforms: {
+        netflix: {
+          categoryLabel: 'Movies & Series',
+          subtitle: 'Original series, award-winning films, anime, and documentaries',
+        },
+        max: {
+          categoryLabel: 'HBO & Warner',
+          subtitle: 'HBO originals, Warner Bros., DC, acclaimed series, and blockbusters',
+        },
+        disney: {
+          categoryLabel: 'Disney & Marvel',
+          subtitle: 'Disney, Pixar, Marvel, Star Wars, National Geographic, and ESPN',
+        },
+        globoplay: {
+          categoryLabel: 'Brazil & Live TV',
+          subtitle: 'Brazilian dramas, series, live sports, and live TV channels',
+        },
+        prime: {
+          categoryLabel: 'Amazon Prime',
+          subtitle: 'Amazon Originals, hit movies, and add-on live channels',
+        },
+        appletv: {
+          categoryLabel: 'Apple Originals',
+          subtitle: 'Exclusive series and acclaimed Apple original films',
+        },
+        paramount: {
+          categoryLabel: 'Movies & Sports',
+          subtitle: 'Paramount hits, Showtime, Nickelodeon, and live sports',
+        },
+        crunchyroll: {
+          categoryLabel: 'Anime',
+          subtitle: 'The largest official library of subbed and dubbed anime',
         },
       },
     },

@@ -271,6 +271,73 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
   },
 ];
 
+export const STREAMING_PLATFORMS: ExternalPlatform[] = [
+  {
+    id: 'netflix',
+    name: 'Netflix',
+    subtitle: 'Séries originais, filmes premiados, animes e documentários',
+    url: 'https://www.netflix.com',
+    accentHex: '#e50914',
+    categoryLabel: 'Assinatura',
+  },
+  {
+    id: 'max',
+    name: 'Max (HBO)',
+    subtitle: 'Produções HBO, Warner Bros., DC, séries e grandes sucessos',
+    url: 'https://www.max.com',
+    accentHex: '#3b82f6',
+    categoryLabel: 'Assinatura',
+  },
+  {
+    id: 'disney',
+    name: 'Disney+',
+    subtitle: 'Disney, Pixar, Marvel, Star Wars, National Geographic e ESPN',
+    url: 'https://www.disneyplus.com',
+    accentHex: '#0ea5e9',
+    categoryLabel: 'Assinatura',
+  },
+  {
+    id: 'globoplay',
+    name: 'Globoplay',
+    subtitle: 'Novelas, séries nacionais, Big Brother, esportes e canais ao vivo',
+    url: 'https://globoplay.globo.com',
+    accentHex: '#f43f5e',
+    categoryLabel: 'Brasil & Ao Vivo',
+  },
+  {
+    id: 'prime',
+    name: 'Prime Video',
+    subtitle: 'Amazon Originals, lançamentos de cinema e canais ao vivo',
+    url: 'https://www.primevideo.com',
+    accentHex: '#00a8e1',
+    categoryLabel: 'Assinatura',
+  },
+  {
+    id: 'appletv',
+    name: 'Apple TV+',
+    subtitle: 'Séries exclusivas e filmes originais Apple em alta qualidade',
+    url: 'https://tv.apple.com',
+    accentHex: '#e2e8f0',
+    categoryLabel: 'Originais',
+  },
+  {
+    id: 'paramount',
+    name: 'Paramount+',
+    subtitle: 'Sucessos da Paramount, Showtime, Nickelodeon e futebol ao vivo',
+    url: 'https://www.paramountplus.com',
+    accentHex: '#60a5fa',
+    categoryLabel: 'Assinatura',
+  },
+  {
+    id: 'crunchyroll',
+    name: 'Crunchyroll',
+    subtitle: 'O maior catálogo oficial de animes legendados e dublados',
+    url: 'https://www.crunchyroll.com',
+    accentHex: '#f97316',
+    categoryLabel: 'Animes',
+  },
+];
+
 export const ADULT_PLATFORMS: ExternalPlatform[] = [
   {
     id: 'pornhub',

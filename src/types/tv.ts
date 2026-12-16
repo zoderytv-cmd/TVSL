@@ -35,6 +35,7 @@ export interface RadioStation {
 export type TvTab =
   | 'cinema'
   | 'livetv'
+  | 'streaming'
   | 'radio'
   | 'store'
   | 'primfeed'
