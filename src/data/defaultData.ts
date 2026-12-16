@@ -250,6 +250,10 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://pluto.tv',
     accentHex: '#f59e0b',
     categoryLabel: 'TV Ao Vivo e Filmes',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/MDR_Kripo_live.jpg/500px-MDR_Kripo_live.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Pluto_TV_logo_2024_black.svg',
+    logoSurface: 'light',
   },
   {
     id: 'plex',
@@ -258,6 +262,10 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://watch.plex.tv',
     accentHex: '#f59e0b',
     categoryLabel: 'Streaming Gratuito',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Projecteur_cin%C3%A9matographique_35mm.jpg/500px-Projecteur_cin%C3%A9matographique_35mm.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/7b/Plex_logo_2022.svg',
+    logoSurface: 'light',
   },
   {
     id: 'runtime',
@@ -266,6 +274,10 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.runtime.tv',
     accentHex: '#06b6d4',
     categoryLabel: 'Cinema e Canais',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/IMAX_camera_1.jpg/500px-IMAX_camera_1.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=runtime.tv&sz=128',
+    logoSurface: 'dark',
   },
   {
     id: 'vix',
@@ -274,6 +286,10 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://vix.com',
     accentHex: '#f97316',
     categoryLabel: 'Entretenimento',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/24/ACL2009SBH.jpg/500px-ACL2009SBH.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=vix.com&sz=128',
+    logoSurface: 'dark',
   },
   {
     id: 'rakuten',
@@ -282,6 +298,10 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.rakuten.tv',
     accentHex: '#ec4899',
     categoryLabel: 'Filmes e TV',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d6/Popcorn_-_Studio_-_2011.jpg/500px-Popcorn_-_Studio_-_2011.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=rakuten.tv&sz=128',
+    logoSurface: 'dark',
   },
   {
     id: 'yt-movies',
@@ -290,6 +310,11 @@ export const FREE_TV_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.youtube.com/feed/storefront?bp=kgEmCGQSIlBMSFBUeFR4dEMwa3F6Y1hRazB3Z25xUXhJbU5aZz0%3D',
     accentHex: '#ef4444',
     categoryLabel: 'Acervo Oficial',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Ptuj%2C_city_cinema.jpg/500px-Ptuj%2C_city_cinema.jpg',
+    logoUrl:
+      'https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg',
+    logoSurface: 'dark',
   },
 ];
 
@@ -301,6 +326,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.netflix.com',
     accentHex: '#e50914',
     categoryLabel: 'Assinatura',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Ptuj%2C_city_cinema.jpg/500px-Ptuj%2C_city_cinema.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg',
+    logoSurface: 'dark',
   },
   {
     id: 'max',
@@ -309,6 +338,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.max.com',
     accentHex: '#3b82f6',
     categoryLabel: 'Assinatura',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Hff-filmfest-muc-2019.jpg/500px-Hff-filmfest-muc-2019.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/b3/HBO_Max_%282025%29.svg',
+    logoSurface: 'light',
   },
   {
     id: 'disney',
@@ -317,6 +350,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.disneyplus.com',
     accentHex: '#0ea5e9',
     categoryLabel: 'Assinatura',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg/500px-Cinderella_Castle%2C_Magic_Kingdom_%282026%29.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/64/Disney%2B_2024.svg',
+    logoSurface: 'dark',
   },
   {
     id: 'globoplay',
@@ -325,6 +362,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://globoplay.globo.com',
     accentHex: '#f43f5e',
     categoryLabel: 'Brasil & Ao Vivo',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Cidade_Maravilhosa.jpg/500px-Cidade_Maravilhosa.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/fe/Globoplay_logo.svg',
+    logoSurface: 'light',
   },
   {
     id: 'prime',
@@ -333,6 +374,11 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.primevideo.com',
     accentHex: '#00a8e1',
     categoryLabel: 'Assinatura',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/New_york_times_square-terabass.jpg/500px-New_york_times_square-terabass.jpg',
+    logoUrl:
+      'https://upload.wikimedia.org/wikipedia/commons/c/ca/Amazon_Prime_Video_logo_%282024%29.svg',
+    logoSurface: 'dark',
   },
   {
     id: 'appletv',
@@ -341,6 +387,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://tv.apple.com',
     accentHex: '#e2e8f0',
     categoryLabel: 'Originais',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/ESO-VLT-Laser-phot-33a-07.jpg/500px-ESO-VLT-Laser-phot-33a-07.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/2/28/Apple_TV_Plus_Logo.svg',
+    logoSurface: 'light',
   },
   {
     id: 'paramount',
@@ -349,6 +399,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.paramountplus.com',
     accentHex: '#60a5fa',
     categoryLabel: 'Assinatura',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg/500px-View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Paramount_Plus.svg',
+    logoSurface: 'light',
   },
   {
     id: 'crunchyroll',
@@ -357,6 +411,10 @@ export const STREAMING_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.crunchyroll.com',
     accentHex: '#f97316',
     categoryLabel: 'Animes',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Sotokanda%2C_Akihabara_Electric_Town_at_night_20231114.png/500px-Sotokanda%2C_Akihabara_Electric_Town_at_night_20231114.png',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/f6/Crunchyroll_Logo.svg',
+    logoSurface: 'light',
   },
 ];
 
@@ -368,6 +426,9 @@ export const ADULT_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.pornhub.com',
     accentHex: '#f59e0b',
     categoryLabel: 'Acesso Direto +18',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ee/Las_Vegas_Strip_09_2017_4897.jpg/500px-Las_Vegas_Strip_09_2017_4897.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=pornhub.com&sz=128',
   },
   {
     id: 'xvideos',
@@ -376,6 +437,9 @@ export const ADULT_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.xvideos.com',
     accentHex: '#ef4444',
     categoryLabel: 'Acesso Direto +18',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Kabukicho_red_gate_and_colorful_neon_street_signs_at_night%2C_Shinjuku%2C_Tokyo%2C_Japan.jpg/500px-Kabukicho_red_gate_and_colorful_neon_street_signs_at_night%2C_Shinjuku%2C_Tokyo%2C_Japan.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=xvideos.com&sz=128',
   },
   {
     id: 'erome',
@@ -384,27 +448,71 @@ export const ADULT_PLATFORMS: ExternalPlatform[] = [
     url: 'https://www.erome.com',
     accentHex: '#ec4899',
     categoryLabel: 'Acesso Direto +18',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Wikipedia_space_ibiza%2803%29.jpg/500px-Wikipedia_space_ibiza%2803%29.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=erome.com&sz=128',
+  },
+  {
+    id: 'hentailegendado',
+    name: 'Hentai Legendado',
+    subtitle: 'Animes adultos legendados em português e streaming direto',
+    url: 'https://hentailegendado.com/',
+    accentHex: '#a855f7',
+    categoryLabel: 'Acesso Direto +18',
+    imageUrl:
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Colorful_neon_street_signs_in_Kabukich%C5%8D%2C_Shinjuku%2C_Tokyo.jpg/500px-Colorful_neon_street_signs_in_Kabukich%C5%8D%2C_Shinjuku%2C_Tokyo.jpg',
+    logoUrl: 'https://www.google.com/s2/favicons?domain=hentailegendado.com&sz=128',
   },
 ];
 
 export const YOUTUBE_FEATURED_EMBEDS = [
   {
-    id: 'yt-lofi',
-    title: 'Lofi Hip Hop Radio — Beats para Relaxar',
-    channel: 'Lofi Girl',
-    videoId: 'jfKfPfyJRdk',
+    id: 'yt-filme-acao',
+    category: 'Filme Completo',
+    title: 'No Vale das Sombras — Filme Completo Dublado',
+    channel: 'NetMovies',
+    videoId: '2UElOgFxCXM',
+    thumbnailUrl: 'https://i.ytimg.com/vi/2UElOgFxCXM/mqdefault.jpg',
   },
   {
-    id: 'yt-synth',
-    title: 'Synthwave Radio — Chill Synth & Retro',
-    channel: 'Lofi Girl Synthwave',
-    videoId: '4xDzrJKXOOY',
+    id: 'yt-filme-drama',
+    category: 'Filme Completo',
+    title: 'Um Novo Recomeço — Filme Completo Dublado',
+    channel: 'NetMovies',
+    videoId: 'WLlUFDnu3J4',
+    thumbnailUrl: 'https://i.ytimg.com/vi/WLlUFDnu3J4/mqdefault.jpg',
   },
   {
-    id: 'yt-nasa',
-    title: 'NASA Live — Transmissão da Terra ao Vivo',
-    channel: 'NASA',
-    videoId: '21X5lGlDOfg',
+    id: 'yt-anime-sage',
+    category: 'Anime Dublado',
+    title: 'The Strongest Sage · Ep. 1 (Dublado)',
+    channel: 'Crunchyroll Brasil',
+    videoId: 'HJ4oNle9GSk',
+    thumbnailUrl: 'https://i.ytimg.com/vi/HJ4oNle9GSk/mqdefault.jpg',
+  },
+  {
+    id: 'yt-anime-leadale',
+    category: 'Anime Dublado',
+    title: 'In the Land of Leadale · Ep. 1 (Dublado)',
+    channel: 'Crunchyroll Brasil',
+    videoId: 'z7aC2KMG564',
+    thumbnailUrl: 'https://i.ytimg.com/vi/z7aC2KMG564/mqdefault.jpg',
+  },
+  {
+    id: 'yt-desenho-picapau',
+    category: 'Desenho',
+    title: 'Pica-Pau — Episódio Completo em Português',
+    channel: 'Pica-Pau Oficial',
+    videoId: 'D53ojV77low',
+    thumbnailUrl: 'https://i.ytimg.com/vi/D53ojV77low/mqdefault.jpg',
+  },
+  {
+    id: 'yt-desenho-monica',
+    category: 'Desenho',
+    title: 'Turma da Mônica — Cine Gibi 1 (Filme Completo)',
+    channel: 'Turma da Mônica',
+    videoId: '7m-oXqZ1s3I',
+    thumbnailUrl: 'https://i.ytimg.com/vi/7m-oXqZ1s3I/mqdefault.jpg',
   },
 ];
 

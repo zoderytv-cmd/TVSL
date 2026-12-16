@@ -11,8 +11,12 @@ interface YouTubeTabProps {
   t: Translations['youtube'];
 }
 
+const YOUTUBE_LOGO_URL =
+  'https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg';
+
 export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
   const [ytInput, setYtInput] = useState('');
+  const [activeVideoId, setActiveVideoId] = useState(YOUTUBE_FEATURED_EMBEDS[0].videoId);
   const [ytEmbedUrl, setYtEmbedUrl] = useState(
     `https://www.youtube.com/embed/${YOUTUBE_FEATURED_EMBEDS[0].videoId}?rel=0`
   );
@@ -20,16 +24,20 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
     `https://www.youtube.com/watch?v=${YOUTUBE_FEATURED_EMBEDS[0].videoId}`
   );
   const [ytExpanded, setYtExpanded] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
+  const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
 
   const handleYouTubeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseYouTubeInput(ytInput);
     if (!parsed) return;
+    setActiveVideoId('');
     setYtEmbedUrl(parsed.embedUrl);
     setYtExternalUrl(parsed.externalUrl);
   };
 
   const handleSelectFeatured = (videoId: string) => {
+    setActiveVideoId(videoId);
     setYtEmbedUrl(`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`);
     setYtExternalUrl(`https://www.youtube.com/watch?v=${videoId}`);
   };
@@ -39,8 +47,17 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
       {!ytExpanded && (
         <div className="flex flex-wrap items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500/45 flex items-center justify-center text-red-400 shrink-0 shadow-[0_0_24px_rgba(239,68,68,0.22)]">
-              <Youtube className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500/45 flex items-center justify-center text-red-400 shrink-0 shadow-[0_0_24px_rgba(239,68,68,0.22)] p-2">
+              {!logoBroken ? (
+                <img
+                  src={YOUTUBE_LOGO_URL}
+                  alt="YouTube"
+                  onError={() => setLogoBroken(true)}
+                  className="w-full h-full object-contain"
+                />
+              ) : (
+                <Youtube className="w-7 h-7" />
+              )}
             </div>
             <div>
               <h2 className="font-display text-2xl font-bold tracking-tight text-white">
@@ -108,22 +125,63 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
           </button>
         </div>
 
+        {/* Cards com miniaturas ilustrativas dos canais em destaque */}
         {!ytExpanded && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            {YOUTUBE_FEATURED_EMBEDS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onMouseEnter={playNavHover}
-                onClick={() => {
-                  playActionClick();
-                  handleSelectFeatured(item.videoId);
-                }}
-                className="px-3.5 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/25 border border-red-500/25 text-sm font-semibold text-rose-100 transition-colors cursor-pointer"
-              >
-                {t.featuredTitles[item.id] ?? item.title}
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 shrink-0">
+            {YOUTUBE_FEATURED_EMBEDS.map((item) => {
+              const isSelected = activeVideoId === item.videoId;
+              const showThumb = Boolean(item.thumbnailUrl) && !brokenThumbs[item.id];
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onMouseEnter={playNavHover}
+                  onClick={() => {
+                    playActionClick();
+                    handleSelectFeatured(item.videoId);
+                  }}
+                  className={`group flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-red-500/25 border-red-400 shadow-[0_0_18px_rgba(239,68,68,0.35)]'
+                      : 'bg-red-500/10 hover:bg-red-500/20 border-red-500/25'
+                  }`}
+                >
+                  <div className="relative w-20 h-11 rounded-lg overflow-hidden bg-black/70 shrink-0 border border-white/10">
+                    {showThumb ? (
+                      <img
+                        src={item.thumbnailUrl}
+                        alt={item.title}
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenThumbs((prev) => ({ ...prev, [item.id]: true }))
+                        }
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-red-950/60">
+                        <Youtube className="w-5 h-5 text-red-400" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                      <span className="w-5 h-5 rounded-full bg-red-600/90 text-white flex items-center justify-center shadow">
+                        <Play className="w-2.5 h-2.5 fill-current ml-0.5" />
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold">
+                      <span className="text-amber-300 truncate">{item.category}</span>
+                      <span className="text-slate-500">·</span>
+                      <span className="text-red-300 truncate">{item.channel}</span>
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold text-white line-clamp-1 leading-tight mt-0.5">
+                      {t.featuredTitles[item.id] ?? item.title}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
 

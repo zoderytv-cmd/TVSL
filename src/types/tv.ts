@@ -51,6 +51,9 @@ export interface ExternalPlatform {
   url: string;
   accentHex: string;
   categoryLabel: string;
+  imageUrl?: string;
+  logoUrl?: string;
+  logoSurface?: 'light' | 'dark';
 }
 
 export interface StoreLinkItem {

@@ -490,9 +490,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       inputPlaceholder: 'Cole o link do YouTube (ex: youtu.be/...) ou digite um termo de busca...',
       playBtn: 'Reproduzir',
       featuredTitles: {
-        'yt-lofi': 'Lofi Hip Hop Radio — Beats para Relaxar',
-        'yt-synth': 'Synthwave Radio — Chill Synth & Retro',
-        'yt-nasa': 'NASA Live — Transmissão da Terra ao Vivo',
+        'yt-filme-acao': 'No Vale das Sombras — Filme Completo Dublado',
+        'yt-filme-drama': 'Um Novo Recomeço — Filme Completo Dublado',
+        'yt-anime-sage': 'The Strongest Sage · Ep. 1 (Dublado)',
+        'yt-anime-leadale': 'In the Land of Leadale · Ep. 1 (Dublado)',
+        'yt-desenho-picapau': 'Pica-Pau — Episódio Completo em Português',
+        'yt-desenho-monica': 'Turma da Mônica — Cine Gibi 1 (Filme Completo)',
       },
     },
     google: {
@@ -528,6 +531,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         pornhub: 'Portal de vídeos adultos em alta definição',
         xvideos: 'Streaming direto de vídeos adultos',
         erome: 'Álbuns e vídeos compartilhados pela comunidade',
+        hentailegendado: 'Animes adultos legendados em português e streaming direto',
       },
     },
     externalModal: {
@@ -831,9 +835,12 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       inputPlaceholder: 'Paste a YouTube link (e.g. youtu.be/...) or type a search query...',
       playBtn: 'Play',
       featuredTitles: {
-        'yt-lofi': 'Lofi Hip Hop Radio — Beats to Relax',
-        'yt-synth': 'Synthwave Radio — Chill Synth & Retro',
-        'yt-nasa': 'NASA Live — Earth From Space Stream',
+        'yt-filme-acao': 'In the Valley of Shadows — Full Dubbed Movie',
+        'yt-filme-drama': 'A New Beginning — Full Dubbed Movie',
+        'yt-anime-sage': 'The Strongest Sage · Ep. 1 (PT Dub)',
+        'yt-anime-leadale': 'In the Land of Leadale · Ep. 1 (PT Dub)',
+        'yt-desenho-picapau': 'Woody Woodpecker — Full Episode (PT-BR)',
+        'yt-desenho-monica': "Monica's Gang — Cine Gibi 1 (Full Movie)",
       },
     },
     google: {
@@ -869,6 +876,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         pornhub: 'High-definition adult video portal',
         xvideos: 'Direct adult video streaming',
         erome: 'Community shared albums and videos',
+        hentailegendado: 'Subtitled adult anime streaming portal',
       },
     },
     externalModal: {
