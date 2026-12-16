@@ -104,16 +104,50 @@ export function AdultTab({
               style={
                 isLit
                   ? {
-                      background: `linear-gradient(155deg, ${site.accentHex}38 0%, ${site.accentHex}16 58%, rgba(12, 12, 22, 0.94) 100%)`,
                       borderColor: site.accentHex,
-                      boxShadow: `0 0 34px ${site.accentHex}5e, inset 0 0 24px ${site.accentHex}1f`,
+                      boxShadow: `0 0 36px ${site.accentHex}66, inset 0 0 24px ${site.accentHex}22`,
                     }
-                  : undefined
+                  : {
+                      borderColor: 'rgba(255,255,255,0.14)',
+                    }
               }
-              className={`relative overflow-hidden group text-left tv-glass rounded-2xl flex flex-col justify-between cursor-pointer transition-all duration-200 ${
+              className={`relative overflow-hidden group text-left rounded-2xl border flex flex-col justify-between min-h-[290px] cursor-pointer transition-all duration-200 bg-[#0b0912] ${
                 isLit ? '-translate-y-1 scale-[1.016]' : ''
               }`}
             >
+              {/* Foto cobrindo 100% do card */}
+              {showCover ? (
+                <img
+                  src={site.imageUrl}
+                  alt={site.name}
+                  loading="lazy"
+                  onError={() =>
+                    setBrokenImages((prev) => ({ ...prev, [site.id]: true }))
+                  }
+                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                    isLit ? 'scale-105 brightness-105 opacity-85' : 'brightness-75 opacity-65'
+                  }`}
+                />
+              ) : (
+                <div
+                  className="absolute inset-0 w-full h-full"
+                  style={{
+                    background: `radial-gradient(circle at 30% 30%, ${site.accentHex}45, rgba(12,10,18,0.96) 75%)`,
+                  }}
+                />
+              )}
+
+              {/* Degradê cinematográfico sobre toda a foto */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-all duration-300"
+                style={{
+                  background: isLit
+                    ? `linear-gradient(180deg, rgba(10,10,18,0.28) 0%, ${site.accentHex}34 42%, rgba(10,10,18,0.9) 74%, rgba(10,10,18,0.98) 100%)`
+                    : 'linear-gradient(180deg, rgba(10,10,18,0.34) 0%, rgba(10,10,18,0.62) 48%, rgba(10,10,18,0.92) 78%, rgba(10,10,18,0.98) 100%)',
+                }}
+              />
+
               {/* Feixe de luz superior na cor do portal */}
               <div
                 aria-hidden="true"
@@ -125,126 +159,93 @@ export function AdultTab({
                 }}
               />
 
-              {/* Imagem ilustrativa do portal */}
-              <div className="relative h-36 xl:h-40 w-full overflow-hidden shrink-0 bg-slate-950/75">
-                {showCover ? (
-                  <img
-                    src={site.imageUrl}
-                    alt={site.name}
-                    loading="lazy"
-                    onError={() =>
-                      setBrokenImages((prev) => ({ ...prev, [site.id]: true }))
-                    }
-                    className={`w-full h-full object-cover transition-all duration-300 ${
-                      isLit ? 'scale-105 opacity-95' : 'opacity-70'
-                    }`}
-                  />
-                ) : (
+              {/* Topo sobre a foto */}
+              <div className="relative z-10 p-4 flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
                   <div
-                    className="w-full h-full"
-                    style={{
-                      background: `radial-gradient(circle at 30% 30%, ${site.accentHex}45, rgba(12,10,18,0.95) 75%)`,
-                    }}
-                  />
-                )}
-
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0"
-                  style={{
-                    background: isLit
-                      ? `linear-gradient(180deg, rgba(10,10,18,0.18) 0%, ${site.accentHex}34 55%, rgba(12,12,24,0.95) 100%)`
-                      : 'linear-gradient(180deg, rgba(10,10,18,0.25) 0%, rgba(12,12,24,0.65) 65%, rgba(12,12,24,0.96) 100%)',
-                  }}
-                />
-
-                <div className="absolute inset-0 z-10 p-4 flex items-end justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center border border-white/20 bg-slate-950/85 backdrop-blur-md shadow-lg overflow-hidden shrink-0"
-                      style={
-                        isLit
-                          ? {
-                              borderColor: site.accentHex,
-                              boxShadow: `0 0 20px ${site.accentHex}88`,
-                            }
-                          : undefined
-                      }
-                    >
-                      {showLogo ? (
-                        <img
-                          src={site.logoUrl}
-                          alt={`Ícone ${site.name}`}
-                          loading="lazy"
-                          onError={() =>
-                            setBrokenLogos((prev) => ({ ...prev, [site.id]: true }))
-                          }
-                          className="w-8 h-8 object-contain"
-                        />
-                      ) : (
-                        <span
-                          className="font-display text-lg font-bold"
-                          style={{ color: site.accentHex }}
-                        >
-                          +18
-                        </span>
-                      )}
-                    </div>
-
-                    <span
-                      className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-950/80 backdrop-blur-sm"
-                      style={{
-                        borderColor: `${site.accentHex}66`,
-                        color: site.accentHex,
-                      }}
-                    >
-                      +18
-                    </span>
-                  </div>
-
-                  <div
-                    className="self-start p-1.5 rounded-lg bg-black/50 border border-white/15 backdrop-blur-sm transition-all duration-200"
+                    className="w-12 h-12 rounded-xl flex items-center justify-center border border-white/25 bg-slate-950/85 backdrop-blur-md shadow-lg overflow-hidden shrink-0"
                     style={
                       isLit
                         ? {
                             borderColor: site.accentHex,
-                            backgroundColor: `${site.accentHex}33`,
+                            boxShadow: `0 0 20px ${site.accentHex}88`,
                           }
                         : undefined
                     }
                   >
-                    <ArrowUpRight
-                      className="w-5 h-5 transition-colors duration-200"
-                      style={{ color: isLit ? '#ffffff' : '#cbd5e1' }}
-                    />
+                    {showLogo ? (
+                      <img
+                        src={site.logoUrl}
+                        alt={`Ícone ${site.name}`}
+                        loading="lazy"
+                        onError={() =>
+                          setBrokenLogos((prev) => ({ ...prev, [site.id]: true }))
+                        }
+                        className="w-8 h-8 object-contain"
+                      />
+                    ) : (
+                      <span
+                        className="font-display text-lg font-bold"
+                        style={{ color: site.accentHex }}
+                      >
+                        +18
+                      </span>
+                    )}
                   </div>
+
+                  <span
+                    className="px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-950/80 backdrop-blur-sm"
+                    style={{
+                      borderColor: `${site.accentHex}70`,
+                      color: site.accentHex,
+                    }}
+                  >
+                    +18
+                  </span>
+                </div>
+
+                <div
+                  className="p-2 rounded-xl bg-black/55 border border-white/20 backdrop-blur-md transition-all duration-200"
+                  style={
+                    isLit
+                      ? {
+                          borderColor: site.accentHex,
+                          backgroundColor: `${site.accentHex}44`,
+                        }
+                      : undefined
+                  }
+                >
+                  <ArrowUpRight className="w-5 h-5 text-white transition-colors duration-200" />
                 </div>
               </div>
 
-              <div className="relative z-10 flex-1 p-5 flex flex-col justify-between gap-3">
+              {/* Conteúdo inferior sobre a foto */}
+              <div className="relative z-10 p-5 flex flex-col gap-3">
                 <div className="space-y-1.5">
                   <p
-                    className="text-xs font-bold uppercase tracking-wide transition-colors duration-200"
+                    className="text-xs font-bold uppercase tracking-wider drop-shadow transition-colors duration-200"
                     style={{ color: isLit ? site.accentHex : '#fbbf24' }}
                   >
                     {t.categoryLabel}
                   </p>
-                  <h3 className="font-display text-2xl font-bold text-white transition-colors duration-200">
+                  <h3 className="font-display text-2xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                     {site.name}
                   </h3>
-                  <p className="text-sm text-slate-300 leading-snug line-clamp-2">{desc}</p>
+                  <p className="text-sm text-slate-200/95 leading-snug line-clamp-2 drop-shadow">
+                    {desc}
+                  </p>
                 </div>
 
                 <div
                   className="pt-3 border-t flex items-center justify-between text-base font-semibold text-white transition-colors duration-200"
                   style={{
-                    borderColor: isLit ? `${site.accentHex}55` : 'rgba(255,255,255,0.1)',
+                    borderColor: isLit ? `${site.accentHex}70` : 'rgba(255,255,255,0.18)',
                   }}
                 >
                   <span>{t.openPortal}</span>
                   <span
                     className="text-sm font-semibold"
-                    style={{ color: isLit ? site.accentHex : '#f59e0b' }}
+                    style={{ color: isLit ? site.accentHex : '#fbbf24' }}
                   >
                     {t.fullscreenTag}
                   </span>

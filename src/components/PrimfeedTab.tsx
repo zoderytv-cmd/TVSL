@@ -62,20 +62,20 @@ export function PrimfeedTab({ onOpenExternal, t }: PrimfeedTabProps) {
         <p className="text-sm text-emerald-300 font-medium">{t.homeHint}</p>
       </div>
 
-      {/* Hero card com imagem ilustrativa do Second Life */}
-      <div className="relative overflow-hidden tv-glass rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-emerald-500/35 shrink-0">
+      {/* Hero card com imagem cobrindo todo o card */}
+      <div className="relative overflow-hidden tv-glass rounded-2xl p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-emerald-500/40 shrink-0">
         {!heroBroken && (
           <img
             src={PRIMFEED_HERO_IMAGE}
             alt="Second Life Comunidade"
             loading="lazy"
             onError={() => setHeroBroken(true)}
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
+            className="absolute inset-0 w-full h-full object-cover opacity-45"
           />
         )}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#051a14]/95 via-[#07211a]/88 to-emerald-950/80"
+          className="absolute inset-0 bg-gradient-to-r from-[#041712]/95 via-[#061f18]/82 to-emerald-950/65"
         />
 
         <div className="relative z-10 flex items-start gap-5 max-w-2xl">
@@ -116,7 +116,7 @@ export function PrimfeedTab({ onOpenExternal, t }: PrimfeedTabProps) {
         </button>
       </div>
 
-      {/* Cards de atalho com imagens ilustrativas */}
+      {/* Cards de atalho com fotos cobrindo todo o quadradinho */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 flex-1 min-h-0">
         {shortcuts.map((item) => {
           const Icon = item.icon;
@@ -146,57 +146,75 @@ export function PrimfeedTab({ onOpenExternal, t }: PrimfeedTabProps) {
                 isLit
                   ? {
                       borderColor: '#34d399',
-                      boxShadow: '0 0 30px rgba(16,185,129,0.45)',
+                      boxShadow: '0 0 34px rgba(16,185,129,0.5)',
                     }
-                  : undefined
+                  : {
+                      borderColor: 'rgba(255,255,255,0.14)',
+                    }
               }
-              className={`relative overflow-hidden group text-left tv-glass rounded-2xl flex flex-col justify-between cursor-pointer transition-all duration-200 ${
+              className={`relative overflow-hidden group text-left rounded-2xl border flex flex-col justify-between min-h-[220px] cursor-pointer transition-all duration-200 bg-[#051813] ${
                 isLit ? '-translate-y-1 scale-[1.015]' : ''
               }`}
             >
-              <div className="relative h-28 sm:h-32 w-full overflow-hidden shrink-0 bg-slate-950/75">
-                {showCover ? (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    loading="lazy"
-                    onError={() =>
-                      setBrokenShortcuts((prev) => ({ ...prev, [item.id]: true }))
-                    }
-                    className={`w-full h-full object-cover transition-all duration-300 ${
-                      isLit ? 'scale-105 opacity-95' : 'opacity-70'
-                    }`}
-                  />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-emerald-500/30 to-slate-950" />
-                )}
-
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-b from-black/20 via-[#051a14]/60 to-[#051a14]/95"
+              {/* Foto cobrindo 100% do card */}
+              {showCover ? (
+                <img
+                  src={item.imageUrl}
+                  alt={item.title}
+                  loading="lazy"
+                  onError={() =>
+                    setBrokenShortcuts((prev) => ({ ...prev, [item.id]: true }))
+                  }
+                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                    isLit ? 'scale-105 brightness-105 opacity-85' : 'brightness-75 opacity-65'
+                  }`}
                 />
+              ) : (
+                <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-emerald-500/30 to-slate-950" />
+              )}
 
-                <div className="absolute inset-0 z-10 p-4 flex items-end justify-between gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/50 backdrop-blur-md flex items-center justify-center text-emerald-300">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <div className="self-start p-1.5 rounded-lg bg-black/50 border border-white/15 backdrop-blur-sm">
-                    <ArrowUpRight className="w-5 h-5 text-slate-200 group-hover:text-emerald-300 transition-colors" />
-                  </div>
+              {/* Degradê sobre toda a foto */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-all duration-300"
+                style={{
+                  background: isLit
+                    ? 'linear-gradient(180deg, rgba(4,20,16,0.28) 0%, rgba(16,185,129,0.22) 42%, rgba(4,20,16,0.9) 75%, rgba(4,20,16,0.98) 100%)'
+                    : 'linear-gradient(180deg, rgba(4,20,16,0.34) 0%, rgba(4,20,16,0.62) 48%, rgba(4,20,16,0.92) 78%, rgba(4,20,16,0.98) 100%)',
+                }}
+              />
+
+              {/* Feixe de luz superior esmeralda */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 z-20 h-1.5 transition-opacity duration-200"
+                style={{
+                  opacity: isLit ? 1 : 0,
+                  background: 'linear-gradient(90deg, transparent 0%, #34d399 50%, transparent 100%)',
+                  boxShadow: '0 0 18px #34d399',
+                }}
+              />
+
+              <div className="relative z-10 p-4 flex items-start justify-between gap-3">
+                <div className="w-12 h-12 rounded-xl bg-emerald-500/25 border border-emerald-400/55 backdrop-blur-md flex items-center justify-center text-emerald-300 shadow-lg">
+                  <Icon className="w-6 h-6" />
+                </div>
+                <div className="p-2 rounded-xl bg-black/55 border border-white/20 backdrop-blur-md">
+                  <ArrowUpRight className="w-5 h-5 text-white group-hover:text-emerald-300 transition-colors" />
                 </div>
               </div>
 
-              <div className="relative z-10 flex-1 p-5 flex flex-col justify-between gap-3">
+              <div className="relative z-10 p-5 flex flex-col gap-3">
                 <div className="space-y-1.5">
-                  <h4 className="font-display text-xl font-bold text-white group-hover:text-emerald-300 transition-colors">
+                  <h4 className="font-display text-xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)] group-hover:text-emerald-300 transition-colors">
                     {item.title}
                   </h4>
-                  <p className="text-sm sm:text-base text-slate-200/90 leading-snug line-clamp-2">
+                  <p className="text-sm sm:text-base text-slate-200/95 leading-snug line-clamp-2 drop-shadow">
                     {item.description}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-white/10 text-base font-semibold text-emerald-300">
+                <div className="pt-3 border-t border-white/18 text-base font-semibold text-emerald-300">
                   {t.accessOnTv}
                 </div>
               </div>

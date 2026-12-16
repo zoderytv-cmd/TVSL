@@ -127,14 +127,50 @@ export function LiveTvTab({ onOpenExternal, t }: LiveTvTabProps) {
                 isLit
                   ? {
                       borderColor: platform.accentHex,
-                      boxShadow: `0 0 32px ${platform.accentHex}55, inset 0 0 22px ${platform.accentHex}1c`,
+                      boxShadow: `0 0 34px ${platform.accentHex}60, inset 0 0 22px ${platform.accentHex}20`,
                     }
-                  : undefined
+                  : {
+                      borderColor: 'rgba(255,255,255,0.14)',
+                    }
               }
-              className={`relative overflow-hidden group text-left tv-glass rounded-2xl flex flex-col justify-between cursor-pointer transition-all duration-200 ${
+              className={`relative overflow-hidden group text-left rounded-2xl border flex flex-col justify-between min-h-[240px] cursor-pointer transition-all duration-200 bg-[#06121b] ${
                 isLit ? '-translate-y-1 scale-[1.015]' : ''
               }`}
             >
+              {/* Foto cobrindo 100% do card */}
+              {showCover ? (
+                <img
+                  src={platform.imageUrl}
+                  alt={platform.name}
+                  loading="lazy"
+                  onError={() =>
+                    setBrokenImages((prev) => ({ ...prev, [platform.id]: true }))
+                  }
+                  className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                    isLit ? 'scale-105 brightness-105 opacity-85' : 'brightness-75 opacity-65'
+                  }`}
+                />
+              ) : (
+                <div
+                  className="absolute inset-0 w-full h-full"
+                  style={{
+                    background: `radial-gradient(circle at 30% 30%, ${platform.accentHex}45, rgba(6,24,36,0.96) 75%)`,
+                  }}
+                />
+              )}
+
+              {/* Degradê sobre toda a foto para leitura nítida */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-all duration-300"
+                style={{
+                  background: isLit
+                    ? `linear-gradient(180deg, rgba(6,16,24,0.28) 0%, ${platform.accentHex}34 42%, rgba(6,16,24,0.88) 72%, rgba(6,16,24,0.97) 100%)`
+                    : 'linear-gradient(180deg, rgba(6,16,24,0.34) 0%, rgba(6,16,24,0.62) 48%, rgba(6,16,24,0.92) 78%, rgba(6,16,24,0.98) 100%)',
+                }}
+              />
+
+              {/* Feixe de luz superior */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-0 top-0 z-20 h-1.5 transition-opacity duration-200"
@@ -145,101 +181,66 @@ export function LiveTvTab({ onOpenExternal, t }: LiveTvTabProps) {
                 }}
               />
 
-              {/* Banner ilustrativo */}
-              <div className="relative h-28 xl:h-32 w-full overflow-hidden shrink-0 bg-slate-950/75">
-                {showCover ? (
-                  <img
-                    src={platform.imageUrl}
-                    alt={platform.name}
-                    loading="lazy"
-                    onError={() =>
-                      setBrokenImages((prev) => ({ ...prev, [platform.id]: true }))
-                    }
-                    className={`w-full h-full object-cover transition-all duration-300 ${
-                      isLit ? 'scale-105 opacity-95' : 'opacity-70'
+              {/* Topo: Logo + Seta */}
+              <div className="relative z-10 p-4 flex items-start justify-between gap-2">
+                {showLogo ? (
+                  <div
+                    className={`h-11 max-w-[144px] px-3 py-1.5 rounded-xl border flex items-center justify-center shadow-lg transition-all duration-200 ${
+                      platform.logoSurface === 'light'
+                        ? 'bg-white/95 border-white/80'
+                        : 'bg-slate-950/90 border-white/25'
                     }`}
-                  />
-                ) : (
-                  <div
-                    className="w-full h-full"
-                    style={{
-                      background: `radial-gradient(circle at 30% 30%, ${platform.accentHex}45, rgba(6,24,36,0.95) 75%)`,
-                    }}
-                  />
-                )}
-
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0"
-                  style={{
-                    background: isLit
-                      ? `linear-gradient(180deg, rgba(6,18,28,0.2) 0%, ${platform.accentHex}34 58%, rgba(8,14,24,0.96) 100%)`
-                      : 'linear-gradient(180deg, rgba(6,18,28,0.25) 0%, rgba(8,14,24,0.62) 65%, rgba(8,14,24,0.96) 100%)',
-                  }}
-                />
-
-                <div className="absolute inset-0 z-10 p-3.5 flex items-end justify-between gap-2">
-                  {showLogo ? (
-                    <div
-                      className={`h-11 max-w-[140px] px-3 py-1.5 rounded-xl border flex items-center justify-center shadow-lg transition-all duration-200 ${
-                        platform.logoSurface === 'light'
-                          ? 'bg-white/95 border-white/80'
-                          : 'bg-slate-950/90 border-white/20'
-                      }`}
-                      style={
-                        isLit
-                          ? {
-                              borderColor: platform.accentHex,
-                              boxShadow: `0 0 18px ${platform.accentHex}75`,
-                            }
-                          : undefined
-                      }
-                    >
-                      <img
-                        src={platform.logoUrl}
-                        alt={`Logo ${platform.name}`}
-                        loading="lazy"
-                        onError={() =>
-                          setBrokenLogos((prev) => ({ ...prev, [platform.id]: true }))
-                        }
-                        className="max-h-full max-w-full w-auto object-contain"
-                      />
-                    </div>
-                  ) : (
-                    <PlatformEmblem id={platform.id} accentHex={platform.accentHex} />
-                  )}
-
-                  <div
-                    className="self-start p-1.5 rounded-lg bg-black/50 border border-white/15 backdrop-blur-sm transition-all duration-200"
                     style={
                       isLit
                         ? {
                             borderColor: platform.accentHex,
-                            backgroundColor: `${platform.accentHex}33`,
+                            boxShadow: `0 0 20px ${platform.accentHex}80`,
                           }
                         : undefined
                     }
                   >
-                    <ArrowUpRight
-                      className="w-5 h-5 transition-colors duration-200 shrink-0"
-                      style={{ color: isLit ? '#ffffff' : '#cbd5e1' }}
+                    <img
+                      src={platform.logoUrl}
+                      alt={`Logo ${platform.name}`}
+                      loading="lazy"
+                      onError={() =>
+                        setBrokenLogos((prev) => ({ ...prev, [platform.id]: true }))
+                      }
+                      className="max-h-full max-w-full w-auto object-contain"
                     />
                   </div>
+                ) : (
+                  <PlatformEmblem id={platform.id} accentHex={platform.accentHex} />
+                )}
+
+                <div
+                  className="p-2 rounded-xl bg-black/55 border border-white/20 backdrop-blur-md transition-all duration-200"
+                  style={
+                    isLit
+                      ? {
+                          borderColor: platform.accentHex,
+                          backgroundColor: `${platform.accentHex}44`,
+                        }
+                      : undefined
+                  }
+                >
+                  <ArrowUpRight className="w-5 h-5 text-white transition-colors duration-200 shrink-0" />
                 </div>
               </div>
 
-              <div className="relative z-10 flex-1 p-4 xl:p-5 flex flex-col justify-between gap-2.5">
+              {/* Rodapé sobre a foto */}
+              <div className="relative z-10 p-4 xl:p-5 flex flex-col gap-2.5">
                 <div className="space-y-1">
                   <p
-                    className="text-xs font-bold uppercase tracking-wide transition-colors duration-200"
+                    className="text-xs font-bold uppercase tracking-wider drop-shadow"
                     style={{ color: isLit ? platform.accentHex : '#22d3ee' }}
                   >
                     {localized.categoryLabel}
                   </p>
-                  <h3 className="font-display text-xl xl:text-2xl font-bold text-white transition-colors">
+                  <h3 className="font-display text-2xl font-bold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.85)]">
                     {platform.name}
                   </h3>
-                  <p className="text-sm xl:text-base text-slate-200/90 leading-snug line-clamp-2">
+                  <p className="text-sm xl:text-base text-slate-200/95 leading-snug line-clamp-2 drop-shadow">
                     {localized.subtitle}
                   </p>
                 </div>
@@ -247,11 +248,11 @@ export function LiveTvTab({ onOpenExternal, t }: LiveTvTabProps) {
                 <div
                   className="pt-2.5 border-t flex items-center justify-between text-base font-semibold text-white"
                   style={{
-                    borderColor: isLit ? `${platform.accentHex}55` : 'rgba(255,255,255,0.1)',
+                    borderColor: isLit ? `${platform.accentHex}70` : 'rgba(255,255,255,0.18)',
                   }}
                 >
                   <span>{t.watchNow}</span>
-                  <span className="text-sm text-[#f59e0b]">{t.freeTag}</span>
+                  <span className="text-sm font-bold text-[#fbbf24]">{t.freeTag}</span>
                 </div>
               </div>
             </button>

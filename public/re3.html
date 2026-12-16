@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Resident Evil 3: Nemesis - Smart TV Arcade</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #090910;
+      overflow: hidden;
+    }
+    #game {
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game"></div>
+
+  <script>
+    const DRIVE_ID = "1D2LUIxDdViumdWIzwSBguEgVxEcnGnHk";
+    const API_KEY = "AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE";
+
+    EJS_player = "#game";
+    EJS_core = "psx";
+    EJS_gameName = "re3.bin";
+    EJS_gameUrl = `https://www.googleapis.com/drive/v3/files/${DRIVE_ID}?alt=media&key=${API_KEY}`;
+    EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+    EJS_language = "pt-BR";
+    EJS_startOnLoaded = true;
+    EJS_color = "#8b5cf6";
+  </script>
+
+  <script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 import { Pause, Play, Radio, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 import type { RadioStation } from '../types/tv';
+import { playNavHover, playVolumeTick } from '../utils/tvSounds';
 
 interface PersistentRadioBarProps {
   currentStation: RadioStation | null;
@@ -81,6 +82,7 @@ export function PersistentRadioBar({
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
         <button
           type="button"
+          onMouseEnter={playNavHover}
           onClick={onPrevStation}
           aria-label={t.prevStation}
           className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
@@ -90,6 +92,7 @@ export function PersistentRadioBar({
 
         <button
           type="button"
+          onMouseEnter={playNavHover}
           onClick={onTogglePlay}
           aria-label={isPlaying ? t.pauseRadio : t.playRadio}
           className="tv-tile w-11 h-11 rounded-2xl text-slate-950 flex items-center justify-center cursor-pointer transition-colors duration-300"
@@ -107,6 +110,7 @@ export function PersistentRadioBar({
 
         <button
           type="button"
+          onMouseEnter={playNavHover}
           onClick={onNextStation}
           aria-label={t.nextStation}
           className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
@@ -118,6 +122,7 @@ export function PersistentRadioBar({
       <div className="hidden md:flex items-center gap-3 shrink-0">
         <button
           type="button"
+          onMouseEnter={playNavHover}
           onClick={onToggleMute}
           aria-label={isMuted ? t.unmuteRadio : t.muteRadio}
           className="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.12] border border-white/10 flex items-center justify-center text-slate-200 transition-colors cursor-pointer"
@@ -137,7 +142,11 @@ export function PersistentRadioBar({
             max={1}
             step={0.02}
             value={isMuted ? 0 : volume}
-            onChange={(e) => onChangeVolume(Number(e.target.value))}
+            onChange={(e) => {
+              const nextVol = Number(e.target.value);
+              playVolumeTick(nextVol);
+              onChangeVolume(nextVol);
+            }}
             className="w-28 lg:w-36 accent-[#06b6d4] cursor-pointer"
           />
           <span className="w-11 text-right text-sm font-mono-tabular text-slate-300">

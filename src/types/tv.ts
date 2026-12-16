@@ -37,6 +37,7 @@ export type TvTab =
   | 'cinema'
   | 'livetv'
   | 'streaming'
+  | 'games'
   | 'radio'
   | 'store'
   | 'primfeed'
@@ -54,6 +55,17 @@ export interface ExternalPlatform {
   imageUrl?: string;
   logoUrl?: string;
   logoSurface?: 'light' | 'dark';
+}
+
+export interface GameItem {
+  id: string;
+  title: string;
+  platform: string;
+  genre: string;
+  description: string;
+  embedUrl: string;
+  coverUrl?: string;
+  accentHex: string;
 }
 
 export interface StoreLinkItem {

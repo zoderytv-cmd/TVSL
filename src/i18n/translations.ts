@@ -7,6 +7,7 @@ export interface Translations {
     cinema: string;
     livetv: string;
     streaming: string;
+    games: string;
     radio: string;
     store: string;
     primfeed: string;
@@ -66,6 +67,14 @@ export interface Translations {
     autoCountdown: string;
     epShort: string;
     epsShort: string;
+    seasonsAndEpisodes: string;
+    backToCatalog: string;
+    chooseSeason: string;
+    chooseEpisode: string;
+    seasonSingular: string;
+    seasonsPlural: string;
+    episodesOfSeason: string;
+    noEpisodesInSeason: string;
     categories: Record<MediaCategory, string>;
   };
   livetv: {
@@ -84,6 +93,23 @@ export interface Translations {
     loginTag: string;
     noResults: string;
     platforms: Record<string, { categoryLabel: string; subtitle: string }>;
+  };
+  games: {
+    title: string;
+    subtitle: string;
+    badge: string;
+    playNow: string;
+    backToGames: string;
+    reloadGame: string;
+    fullscreen: string;
+    exitFullscreen: string;
+    directPlayerTag: string;
+    controlsTip: string;
+    comingSoonLabel: string;
+    comingSoonTitle: string;
+    comingSoonDesc: string;
+    noResults: string;
+    items: Record<string, { platform: string; genre: string; description: string }>;
   };
   radio: {
     title: string;
@@ -266,6 +292,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cinema: 'Cinema',
       livetv: 'TV Ao Vivo',
       streaming: 'Streaming',
+      games: 'Jogos',
       radio: 'Rádios',
       store: 'Loja',
       primfeed: 'Primfeed',
@@ -325,6 +352,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       autoCountdown: 'Próx. em',
       epShort: 'ep.',
       epsShort: 'eps.',
+      seasonsAndEpisodes: 'Temporadas & Episódios',
+      backToCatalog: 'Catálogo',
+      chooseSeason: 'Temporada',
+      chooseEpisode: 'Episódio',
+      seasonSingular: 'temp.',
+      seasonsPlural: 'temps.',
+      episodesOfSeason: 'Episódios',
+      noEpisodesInSeason: 'Nenhum episódio cadastrado nesta temporada.',
       categories: {
         Filme: 'Filme',
         Série: 'Série',
@@ -403,6 +438,30 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         crunchyroll: {
           categoryLabel: 'Animes',
           subtitle: 'O maior acervo oficial de animes legendados e dublados',
+        },
+      },
+    },
+    games: {
+      title: 'Jogos & Arcade TV',
+      subtitle: 'Jogue clássicos diretamente no player da Smart TV sem sair da tela',
+      badge: 'Arcade Direto na TV',
+      playNow: 'Jogar na TV',
+      backToGames: 'Voltar aos Jogos',
+      reloadGame: 'Reiniciar',
+      fullscreen: 'Expandir Tela',
+      exitFullscreen: 'Reduzir Tela',
+      directPlayerTag: 'Player Interno',
+      controlsTip: 'Clique na tela do jogo para ativar teclado ou conecte um controle USB',
+      comingSoonLabel: 'Slot Arcade',
+      comingSoonTitle: 'Novo Jogo em Breve',
+      comingSoonDesc: 'Espaço reservado para adicionar mais clássicos ao catálogo de jogos da TV.',
+      noResults: 'Nenhum jogo encontrado para',
+      items: {
+        're-3': {
+          platform: 'PlayStation · PSX Arcade',
+          genre: 'Survival Horror · Clássico',
+          description:
+            'Sobreviva ao caos de Raccoon City enfrentando o implacável Nemesis diretamente no player da Smart TV.',
         },
       },
     },
@@ -611,6 +670,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       cinema: 'Cinema',
       livetv: 'Live TV',
       streaming: 'Streaming',
+      games: 'Games',
       radio: 'Radio',
       store: 'Store',
       primfeed: 'Primfeed',
@@ -670,6 +730,14 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       autoCountdown: 'Next in',
       epShort: 'ep.',
       epsShort: 'eps.',
+      seasonsAndEpisodes: 'Seasons & Episodes',
+      backToCatalog: 'Catalog',
+      chooseSeason: 'Season',
+      chooseEpisode: 'Episode',
+      seasonSingular: 'season',
+      seasonsPlural: 'seasons',
+      episodesOfSeason: 'Episodes',
+      noEpisodesInSeason: 'No episodes added for this season.',
       categories: {
         Filme: 'Movie',
         Série: 'Series',
@@ -748,6 +816,30 @@ export const TRANSLATIONS: Record<Language, Translations> = {
         crunchyroll: {
           categoryLabel: 'Anime',
           subtitle: 'The largest official library of subbed and dubbed anime',
+        },
+      },
+    },
+    games: {
+      title: 'TV Arcade & Games',
+      subtitle: 'Play classics directly inside the main Smart TV player without leaving the screen',
+      badge: 'Built-in TV Arcade',
+      playNow: 'Play on TV',
+      backToGames: 'Back to Games',
+      reloadGame: 'Restart',
+      fullscreen: 'Expand Screen',
+      exitFullscreen: 'Shrink Screen',
+      directPlayerTag: 'Direct Player',
+      controlsTip: 'Click inside the game screen for keyboard focus or plug in a USB gamepad',
+      comingSoonLabel: 'Arcade Slot',
+      comingSoonTitle: 'More Games Soon',
+      comingSoonDesc: 'Reserved slot for adding upcoming classic titles to the TV arcade.',
+      noResults: 'No games found for',
+      items: {
+        're-3': {
+          platform: 'PlayStation · PSX Arcade',
+          genre: 'Survival Horror · Classic',
+          description:
+            'Survive the Raccoon City outbreak and face the relentless Nemesis right inside the Smart TV player.',
         },
       },
     },

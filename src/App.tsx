@@ -5,6 +5,7 @@ import {
   Clapperboard,
   Eye,
   EyeOff,
+  Gamepad2,
   Globe,
   LayoutGrid,
   MonitorPlay,
@@ -23,6 +24,7 @@ import { AdminCatalogModal } from './components/AdminCatalogModal';
 import { AdultTab } from './components/AdultTab';
 import { CinemaTab } from './components/CinemaTab';
 import { ExternalLaunchModal } from './components/ExternalLaunchModal';
+import { GamesTab } from './components/GamesTab';
 import { GoogleTab } from './components/GoogleTab';
 import { LiveTvTab } from './components/LiveTvTab';
 import { PersistentRadioBar } from './components/PersistentRadioBar';
@@ -47,10 +49,15 @@ import type {
 import { buildGoogleSearchUrl } from './utils/mediaLinks';
 import {
   playActionClick,
+  playBackAction,
   playChannelSwitch,
+  playDpadStep,
+  playErrorTone,
   playModalClose,
   playModalOpen,
+  playMuteToggle,
   playNavHover,
+  playPlayStart,
   setUiSoundsEnabled,
 } from './utils/tvSounds';
 
@@ -90,6 +97,15 @@ const TAB_THEMES: Record<TvTab, TabTheme> = {
     accentHex: '#f472b6',
     activeClass:
       'bg-[#ec4899] text-white border-[#fbcfe8] shadow-[0_0_28px_rgba(236,72,153,0.68)]',
+  },
+  games: {
+    bgHex: '#0c2407',
+    canvasGradient: 'linear-gradient(135deg, #13380b 0%, #071704 55%, #11300a 100%)',
+    headerBg: 'rgba(12, 34, 7, 0.84)',
+    glow: 'radial-gradient(circle at 18% 15%, rgba(132, 204, 22, 0.54), transparent 50%), radial-gradient(circle at 84% 80%, rgba(163, 230, 53, 0.28), transparent 48%)',
+    accentHex: '#a3e635',
+    activeClass:
+      'bg-[#84cc16] text-slate-950 border-[#d9f99d] shadow-[0_0_28px_rgba(132,204,22,0.68)]',
   },
   radio: {
     bgHex: '#2b0938',
@@ -329,6 +345,7 @@ export default function App() {
         setIsPlaying(true);
       } catch {
         setIsPlaying(false);
+        playErrorTone();
         setAudioError(TRANSLATIONS[language].radio.streamLoadError(station.name));
       }
     },
@@ -343,9 +360,11 @@ export default function App() {
     if (!target) return;
 
     if (isPlaying) {
+      playBackAction();
       audio.pause();
       setIsPlaying(false);
     } else {
+      playPlayStart();
       await startPlayback(target);
     }
   }, [currentStation, allStations, isPlaying, startPlayback]);
@@ -359,6 +378,7 @@ export default function App() {
       const nextIndex = (currentIndex + delta + allStations.length) % allStations.length;
       const nextStation = allStations[nextIndex];
       if (nextStation) {
+        playDpadStep(delta > 0 ? 'next' : 'prev');
         void startPlayback(nextStation);
       }
     },
@@ -395,7 +415,8 @@ export default function App() {
       activeTab !== 'cinema' &&
       activeTab !== 'radio' &&
       activeTab !== 'store' &&
-      activeTab !== 'streaming'
+      activeTab !== 'streaming' &&
+      activeTab !== 'games'
     ) {
       window.location.href = buildGoogleSearchUrl(searchQuery);
     }
@@ -436,6 +457,12 @@ export default function App() {
         label: t.tabs.streaming,
         description: t.streaming.subtitle,
         icon: MonitorPlay,
+      },
+      {
+        id: 'games',
+        label: t.tabs.games,
+        description: t.games.subtitle,
+        icon: Gamepad2,
       },
       {
         id: 'radio',
@@ -495,7 +522,7 @@ export default function App() {
       const nextIdx = (idx + delta + navItems.length) % navItems.length;
       const next = navItems[nextIdx];
       if (next) {
-        playChannelSwitch();
+        playDpadStep(delta > 0 ? 'next' : 'prev');
         setActiveTab(next.id);
       }
     },
@@ -729,7 +756,7 @@ export default function App() {
 
           <nav
             aria-label="Canais da Smart TV"
-            className="flex-1 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1.5"
+            className="flex-1 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-10 gap-1.5"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -792,6 +819,8 @@ export default function App() {
               t={t.streaming}
             />
           )}
+
+          {activeTab === 'games' && <GamesTab searchQuery={searchQuery} t={t.games} />}
 
           {activeTab === 'radio' && (
             <RadioTab
@@ -862,7 +891,13 @@ export default function App() {
           setVolume(val);
           if (val > 0 && isMuted) setIsMuted(false);
         }}
-        onToggleMute={() => setIsMuted((prev) => !prev)}
+        onToggleMute={() =>
+          setIsMuted((prev) => {
+            const next = !prev;
+            playMuteToggle(next);
+            return next;
+          })
+        }
         onOpenRadioTab={() => setActiveTab('radio')}
         t={t.radio}
         themeBg={currentTheme.headerBg}

@@ -5,6 +5,7 @@ import bigBangCover from '../assets/images/series_big_bang_cover_1797439305725.j
 import type {
   CatalogItem,
   ExternalPlatform,
+  GameItem,
   RadioGenre,
   RadioStation,
   StoreLinkItem,
@@ -518,4 +519,18 @@ export const YOUTUBE_FEATURED_EMBEDS = [
 
 // Links da aba Loja — adicione ou atualize os itens enviados pelo usuário aqui
 export const STORE_ITEMS: StoreLinkItem[] = [];
+
+export const GAMES_CATALOG: GameItem[] = [
+  {
+    id: 're-3',
+    title: 'Resident Evil 3: Nemesis',
+    platform: 'PlayStation · PSX Arcade',
+    genre: 'Survival Horror · Clássico',
+    description:
+      'Sobreviva ao caos de Raccoon City enfrentando o implacável Nemesis diretamente no player da Smart TV.',
+    embedUrl: './re3.html',
+    coverUrl: 'https://upload.wikimedia.org/wikipedia/en/a/a5/Resident_Evil_3_Cover.jpg',
+    accentHex: '#ef4444',
+  },
+];
 

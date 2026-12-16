@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
   Film,
+  Layers,
+  ListVideo,
   Maximize2,
   Minimize2,
   Play,
@@ -14,7 +17,14 @@ import {
 } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 import type { CatalogItem, MediaCategory } from '../types/tv';
-import { playActionClick, playModalOpen, playNavHover } from '../utils/tvSounds';
+import {
+  playActionClick,
+  playBackAction,
+  playDpadStep,
+  playModalOpen,
+  playNavHover,
+  playPlayStart,
+} from '../utils/tvSounds';
 
 interface CinemaTabProps {
   catalog: CatalogItem[];
@@ -47,6 +57,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
   const [selectedId, setSelectedId] = useState<string>(() => catalog[0]?.id ?? '');
   const [isExpanded, setIsExpanded] = useState(false);
   const [isPlayerStarted, setIsPlayerStarted] = useState(false);
+  const [rightPanelMode, setRightPanelMode] = useState<'catalog' | 'episodes'>('catalog');
   const [autoNextMinutes, setAutoNextMinutes] = useState<0 | 22 | 45>(22);
   const [secondsRemaining, setSecondsRemaining] = useState<number>(22 * 60);
 
@@ -75,6 +86,10 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
     );
   }, [catalog, filteredCatalog, selectedId]);
 
+  const isActiveEpisodic = Boolean(
+    activeItem && (activeItem.category === 'Série' || activeItem.category === 'Anime')
+  );
+
   const seriesEpisodes = useMemo(() => {
     if (!activeItem || (activeItem.category !== 'Série' && activeItem.category !== 'Anime')) {
       return [];
@@ -99,10 +114,25 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
   }, [seriesEpisodes]);
 
   const activeSeason = activeItem?.season ?? availableSeasons[0] ?? 1;
+  const [browsingSeason, setBrowsingSeason] = useState<number>(activeSeason);
+
+  useEffect(() => {
+    setBrowsingSeason(activeSeason);
+  }, [activeItem?.id, activeSeason]);
+
+  useEffect(() => {
+    if (!isActiveEpisodic || searchQuery.trim() !== '') {
+      setRightPanelMode('catalog');
+    }
+  }, [isActiveEpisodic, searchQuery]);
 
   const episodesInActiveSeason = useMemo(() => {
     return seriesEpisodes.filter((ep) => (ep.season ?? 1) === activeSeason);
   }, [seriesEpisodes, activeSeason]);
+
+  const episodesInBrowsingSeason = useMemo(() => {
+    return seriesEpisodes.filter((ep) => (ep.season ?? 1) === browsingSeason);
+  }, [seriesEpisodes, browsingSeason]);
 
   const currentEpisodeIndex = useMemo(() => {
     if (!activeItem) return -1;
@@ -113,11 +143,15 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
     currentEpisodeIndex >= 0 && currentEpisodeIndex < seriesEpisodes.length - 1;
   const nextEpisodeItem = hasNextEpisode ? seriesEpisodes[currentEpisodeIndex + 1] : null;
 
-  const handleSelectSeason = (season: number) => {
+  const handleSelectSeason = (season: number, autoPlay = true) => {
+    playDpadStep('next');
+    setBrowsingSeason(season);
     const firstEp = seriesEpisodes.find((ep) => (ep.season ?? 1) === season);
     if (firstEp) {
       setSelectedId(firstEp.id);
-      setIsPlayerStarted(true);
+      if (autoPlay) {
+        setIsPlayerStarted(true);
+      }
     }
   };
 
@@ -168,7 +202,12 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
 
   const displayCards = useMemo(() => {
     const seenSeries = new Set<string>();
-    const result: { item: CatalogItem; firstEpisodeId: string; episodeCount: number }[] = [];
+    const result: {
+      item: CatalogItem;
+      firstEpisodeId: string;
+      episodeCount: number;
+      seasonCount: number;
+    }[] = [];
 
     for (const item of filteredCatalog) {
       if (item.category === 'Série' || item.category === 'Anime') {
@@ -188,14 +227,18 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
             return (a.episode ?? 1) - (b.episode ?? 1);
           });
 
+        const seasons = new Set<number>();
+        matchingEpisodes.forEach((ep) => seasons.add(ep.season ?? 1));
+
         const firstEp = matchingEpisodes[0] ?? item;
         result.push({
           item: firstEp,
           firstEpisodeId: firstEp.id,
           episodeCount: matchingEpisodes.length,
+          seasonCount: Math.max(1, seasons.size),
         });
       } else {
-        result.push({ item, firstEpisodeId: item.id, episodeCount: 1 });
+        result.push({ item, firstEpisodeId: item.id, episodeCount: 1, seasonCount: 1 });
       }
     }
     return result;
@@ -390,18 +433,80 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onMouseEnter={playNavHover}
-                      onClick={() => {
-                        playActionClick();
-                        setIsPlayerStarted(true);
-                      }}
-                      className="tv-tile px-8 py-3.5 rounded-2xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-lg font-bold shadow-[0_0_28px_rgba(139,92,246,0.5)] flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <Play className="w-5 h-5 fill-current" />
-                      <span>{t.playNow}</span>
-                    </button>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        onMouseEnter={playNavHover}
+                        onClick={() => {
+                          playPlayStart();
+                          setIsPlayerStarted(true);
+                        }}
+                        className="tv-tile px-8 py-3.5 rounded-2xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-lg font-bold shadow-[0_0_28px_rgba(139,92,246,0.5)] flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <Play className="w-5 h-5 fill-current" />
+                        <span>{t.playNow}</span>
+                      </button>
+
+                      {isActiveEpisodic && seriesEpisodes.length > 0 && !isExpanded && (
+                        <button
+                          type="button"
+                          onMouseEnter={playNavHover}
+                          onClick={() => {
+                            playActionClick();
+                            setRightPanelMode('episodes');
+                          }}
+                          className="tv-tile px-5 py-3.5 rounded-2xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/20 text-white text-base font-semibold flex items-center gap-2 cursor-pointer"
+                        >
+                          <ListVideo className="w-5 h-5 text-[#06b6d4]" />
+                          <span>{t.seasonsAndEpisodes}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Seletor rápido de Temporada + Episódio direto na capa */}
+                    {isActiveEpisodic && seriesEpisodes.length > 0 && (
+                      <div className="w-full max-w-lg rounded-2xl bg-black/55 backdrop-blur-md border border-white/15 px-4 py-3 flex flex-wrap items-center justify-center gap-2.5">
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {availableSeasons.map((s) => {
+                            const isSelectedSeason = activeSeason === s;
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                onMouseEnter={playNavHover}
+                                onClick={() => handleSelectSeason(s, false)}
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                  isSelectedSeason
+                                    ? 'bg-[#f59e0b] text-slate-950 border-[#fde68a] shadow-[0_0_14px_rgba(245,158,11,0.45)]'
+                                    : 'bg-white/[0.06] hover:bg-white/[0.14] text-slate-200 border-white/10'
+                                }`}
+                              >
+                                {t.season} {s}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <label className="flex items-center gap-2">
+                          <span className="sr-only">{t.chooseEpisode}</span>
+                          <select
+                            value={activeItem.id}
+                            onChange={(e) => {
+                              playActionClick();
+                              setSelectedId(e.target.value);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-white/[0.08] border border-white/15 text-sm font-semibold text-white focus:outline-none focus:border-[#06b6d4] max-w-[260px] cursor-pointer"
+                          >
+                            {episodesInActiveSeason.map((ep) => (
+                              <option key={ep.id} value={ep.id} className="bg-[#12121f] text-white">
+                                Ep. {String(ep.episode ?? 1).padStart(2, '0')}
+                                {ep.episodeTitle ? ` — ${ep.episodeTitle}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : isDirectVideoFile(activeItem.embedUrl) ? (
@@ -453,7 +558,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                   type="button"
                   onMouseEnter={playNavHover}
                   onClick={() => {
-                    playActionClick();
+                    playDpadStep('next');
                     handleStepEpisode(1);
                   }}
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#8b5cf6]/90 hover:bg-[#7c3aed] border border-white/25 text-sm font-bold text-white shadow-lg transition-all cursor-pointer"
@@ -470,7 +575,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                   type="button"
                   onMouseEnter={playNavHover}
                   onClick={() => {
-                    playActionClick();
+                    playBackAction();
                     setIsPlayerStarted(false);
                   }}
                   className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-black/80 hover:bg-black border border-white/15 text-sm font-semibold text-white transition-all cursor-pointer"
@@ -539,10 +644,12 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                   seriesEpisodes.length > 0 && (
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                       <label className="flex items-center gap-2 text-sm text-slate-300">
-                        <span className="sr-only">{t.season}</span>
+                        <span className="sr-only">{t.chooseSeason}</span>
                         <select
                           value={activeSeason}
-                          onChange={(e) => handleSelectSeason(Number(e.target.value))}
+                          onChange={(e) =>
+                            handleSelectSeason(Number(e.target.value), isPlayerStarted)
+                          }
                           className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-sm sm:text-base font-semibold text-white focus:outline-none focus:border-[#8b5cf6] cursor-pointer"
                         >
                           {availableSeasons.map((s) => (
@@ -554,15 +661,15 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                       </label>
 
                       <label className="flex items-center gap-2 text-sm text-slate-300">
-                        <span className="sr-only">{t.episode}</span>
+                        <span className="sr-only">{t.chooseEpisode}</span>
                         <select
                           value={activeItem.id}
                           onChange={(e) => {
-                            playActionClick();
+                            playPlayStart();
                             setSelectedId(e.target.value);
                             setIsPlayerStarted(true);
                           }}
-                          className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-sm sm:text-base font-semibold text-white focus:outline-none focus:border-[#8b5cf6] max-w-[210px] cursor-pointer"
+                          className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-sm sm:text-base font-semibold text-white focus:outline-none focus:border-[#8b5cf6] max-w-[230px] cursor-pointer"
                         >
                           {episodesInActiveSeason.map((ep) => (
                             <option key={ep.id} value={ep.id} className="bg-[#12121f] text-white">
@@ -605,7 +712,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                           type="button"
                           disabled={currentEpisodeIndex <= 0}
                           onClick={() => {
-                            playActionClick();
+                            playDpadStep('prev');
                             handleStepEpisode(-1);
                           }}
                           aria-label={t.prevEpisode}
@@ -617,7 +724,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                           type="button"
                           disabled={!hasNextEpisode}
                           onClick={() => {
-                            playActionClick();
+                            playDpadStep('next');
                             handleStepEpisode(1);
                           }}
                           aria-label={t.nextEpisode}
@@ -630,11 +737,31 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                   )}
               </div>
 
-              {/* Botões Sequenciais de Play do 1 até o fim */}
-              {episodesInActiveSeason.length > 1 && (
+              {/* Botões Sequenciais de Temporada & Episódios */}
+              {(episodesInActiveSeason.length > 1 || availableSeasons.length > 1) && (
                 <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2">
+                  {availableSeasons.length > 1 && (
+                    <div className="flex items-center gap-1.5 mr-2 pr-2 border-r border-white/10">
+                      {availableSeasons.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onMouseEnter={playNavHover}
+                          onClick={() => handleSelectSeason(s, true)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
+                            activeSeason === s
+                              ? 'bg-[#f59e0b] text-slate-950 border-[#fde68a]'
+                              : 'bg-white/[0.05] hover:bg-white/[0.12] text-slate-300 border-white/10'
+                          }`}
+                        >
+                          T{String(s).padStart(2, '0')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                    {t.episodeSeqLabel}:
+                    {t.episodesOfSeason} (T{String(activeSeason).padStart(2, '0')}):
                   </span>
                   {episodesInActiveSeason.map((ep, idx) => {
                     const isCurrent = ep.id === activeItem.id;
@@ -645,7 +772,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                         type="button"
                         onMouseEnter={playNavHover}
                         onClick={() => {
-                          playActionClick();
+                          playPlayStart();
                           setSelectedId(ep.id);
                           setIsPlayerStarted(true);
                         }}
@@ -657,7 +784,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                         }`}
                       >
                         <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>{epNum}</span>
+                        <span>Ep. {epNum}</span>
                       </button>
                     );
                   })}
@@ -667,138 +794,349 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
           )}
         </div>
 
-        {/* Lista de Catálogo */}
+        {/* Lista de Catálogo / Seletor de Temporadas e Episódios */}
         {!isExpanded && (
           <div className="col-span-12 lg:col-span-5 xl:col-span-4 flex flex-col min-h-0 tv-glass rounded-2xl p-4">
-            <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10 shrink-0">
-              <h3 className="font-display text-xl font-bold text-white">
-                {t.catalogTitle} ({displayCards.length})
-              </h3>
-              <span className="text-sm text-slate-400">{t.clickToWatch}</span>
-            </div>
-
-            {displayCards.length === 0 ? (
-              <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-3">
-                <Film className="w-10 h-10 text-slate-500" />
-                <p className="text-base text-slate-300">
-                  {t.noResults} &ldquo;{searchQuery}&rdquo;.
-                </p>
+            {isActiveEpisodic && seriesEpisodes.length > 0 && (
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/10 mb-3 shrink-0">
+                <button
+                  type="button"
+                  onMouseEnter={playNavHover}
+                  onClick={() => {
+                    playActionClick();
+                    setRightPanelMode('catalog');
+                  }}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                    rightPanelMode === 'catalog'
+                      ? 'bg-[#8b5cf6] text-white shadow-[0_0_18px_rgba(139,92,246,0.45)]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <Film className="w-4 h-4" />
+                  <span>
+                    {t.backToCatalog} ({displayCards.length})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onMouseEnter={playNavHover}
+                  onClick={() => {
+                    playActionClick();
+                    setRightPanelMode('episodes');
+                  }}
+                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                    rightPanelMode === 'episodes'
+                      ? 'bg-[#06b6d4] text-slate-950 shadow-[0_0_18px_rgba(6,182,212,0.45)]'
+                      : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                  }`}
+                >
+                  <Layers className="w-4 h-4" />
+                  <span className="truncate">{t.seasonsAndEpisodes}</span>
+                </button>
               </div>
-            ) : (
-              <div className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-3">
-                {displayCards.map(({ item, firstEpisodeId, episodeCount }) => {
-                  const isSelected =
-                    activeItem?.id === item.id ||
-                    ((item.category === 'Série' || item.category === 'Anime') &&
-                      activeItem?.category === item.category &&
-                      activeItem?.title.trim().toLowerCase() === item.title.trim().toLowerCase());
+            )}
 
-                  const CategoryIcon =
-                    item.category === 'Filme'
-                      ? Film
-                      : item.category === 'Série'
-                        ? Tv
-                        : Sparkles;
-
-                  return (
+            {rightPanelMode === 'episodes' && isActiveEpisodic && activeItem ? (
+              <div className="flex-1 min-h-0 flex flex-col">
+                <div className="pb-3 mb-3 border-b border-white/10 shrink-0 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
                     <button
-                      key={item.id}
                       type="button"
                       onMouseEnter={playNavHover}
                       onClick={() => {
-                        playActionClick();
-                        setSelectedId(firstEpisodeId);
-                        setIsPlayerStarted(true);
+                        playBackAction();
+                        setRightPanelMode('catalog');
                       }}
-                      className={`tv-tile group w-full text-left flex items-stretch gap-3.5 p-3 rounded-xl border cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#8b5cf6]/20 border-[#8b5cf6] shadow-[0_0_24px_rgba(139,92,246,0.22)]'
-                          : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
-                      }`}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-semibold text-slate-200 cursor-pointer shrink-0"
                     >
-                      <div className="w-20 h-28 rounded-lg overflow-hidden shrink-0 bg-gradient-to-br from-[#1a1830] to-[#0f172a] border border-white/10 flex items-center justify-center relative">
-                        {item.coverUrl ? (
-                          <img
-                            src={item.coverUrl}
-                            alt={item.title}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          <CategoryIcon className="w-7 h-7 text-[#8b5cf6]" />
-                        )}
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>{t.backToCatalog}</span>
+                    </button>
 
-                        {/* Botão Play visível em todas as capas */}
-                        <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                    <span className="text-xs font-mono-tabular text-[#06b6d4] font-semibold">
+                      {availableSeasons.length}{' '}
+                      {availableSeasons.length === 1 ? t.seasonSingular : t.seasonsPlural} ·{' '}
+                      {seriesEpisodes.length}{' '}
+                      {seriesEpisodes.length === 1 ? t.epShort : t.epsShort}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-lg font-bold text-white truncate">
+                    {activeItem.title}
+                  </h3>
+
+                  {/* Seletor de Temporada (Season Tabs) */}
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {availableSeasons.map((seasonNum) => {
+                      const isSelectedSeason = browsingSeason === seasonNum;
+                      const countInSeason = seriesEpisodes.filter(
+                        (ep) => (ep.season ?? 1) === seasonNum
+                      ).length;
+
+                      return (
+                        <button
+                          key={seasonNum}
+                          type="button"
+                          onMouseEnter={playNavHover}
+                          onClick={() => {
+                            playDpadStep('next');
+                            setBrowsingSeason(seasonNum);
+                          }}
+                          className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                            isSelectedSeason
+                              ? 'bg-[#f59e0b] text-slate-950 border-[#fde68a] shadow-[0_0_16px_rgba(245,158,11,0.45)]'
+                              : 'bg-white/[0.05] hover:bg-white/[0.12] border-white/10 text-slate-200'
+                          }`}
+                        >
+                          <span>
+                            {t.season} {seasonNum}
+                          </span>
+                          <span
+                            className={`font-mono-tabular px-1.5 py-0.5 rounded-md text-[11px] ${
+                              isSelectedSeason
+                                ? 'bg-black/20 text-slate-950'
+                                : 'bg-white/10 text-slate-300'
+                            }`}
+                          >
+                            {countInSeason}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Lista de Episódios Específicos da Temporada Selecionada */}
+                <div className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-2.5">
+                  {episodesInBrowsingSeason.length === 0 ? (
+                    <p className="text-sm text-slate-400 text-center py-8">
+                      {t.noEpisodesInSeason}
+                    </p>
+                  ) : (
+                    episodesInBrowsingSeason.map((ep, idx) => {
+                      const isCurrentEp = activeItem.id === ep.id;
+                      const epNumber = ep.episode ?? idx + 1;
+
+                      return (
+                        <button
+                          key={ep.id}
+                          type="button"
+                          onMouseEnter={playNavHover}
+                          onClick={() => {
+                            playPlayStart();
+                            setSelectedId(ep.id);
+                            setIsPlayerStarted(true);
+                          }}
+                          className={`tv-tile group w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
+                            isCurrentEp
+                              ? 'bg-[#8b5cf6]/25 border-[#8b5cf6] shadow-[0_0_20px_rgba(139,92,246,0.28)]'
+                              : 'bg-white/[0.03] hover:bg-white/[0.08] border-white/10'
+                          }`}
+                        >
                           <div
-                            className={`w-10 h-10 rounded-full flex items-center justify-center border shadow-lg transition-transform duration-200 group-hover:scale-110 ${
-                              isSelected && isPlayerStarted
-                                ? 'bg-[#06b6d4] text-slate-950 border-white/60'
-                                : 'bg-[#8b5cf6]/90 text-white border-white/40'
+                            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-105 ${
+                              isCurrentEp && isPlayerStarted
+                                ? 'bg-[#06b6d4] text-slate-950 border-white/60 shadow-[0_0_16px_rgba(6,182,212,0.5)]'
+                                : isCurrentEp
+                                  ? 'bg-[#8b5cf6] text-white border-[#c4b5fd]'
+                                  : 'bg-white/[0.07] text-slate-200 border-white/15 group-hover:bg-[#8b5cf6] group-hover:text-white'
                             }`}
                           >
                             <Play className="w-4 h-4 fill-current translate-x-0.5" />
                           </div>
-                        </div>
-                      </div>
 
-                      <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                        <div>
-                          <div className="flex items-center gap-2 text-sm text-slate-400">
-                            <span
-                              className={
-                                item.category === 'Anime'
-                                  ? 'text-[#f59e0b] font-semibold'
-                                  : item.category === 'Série'
-                                    ? 'text-[#06b6d4] font-semibold'
-                                    : 'text-[#8b5cf6] font-semibold'
-                              }
-                            >
-                              {t.categories[item.category]}
-                            </span>
-                            {item.year && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-mono-tabular">{item.year}</span>
-                              </>
-                            )}
-                            {(item.category === 'Série' || item.category === 'Anime') && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span className="font-mono-tabular">
-                                  {episodeCount} {episodeCount === 1 ? t.epShort : t.epsShort}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-mono-tabular font-bold text-[#06b6d4]">
+                                T{String(ep.season ?? 1).padStart(2, '0')} · Ep.{' '}
+                                {String(epNumber).padStart(2, '0')}
+                              </span>
+                              {isCurrentEp && (
+                                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#8b5cf6]/35 text-white border border-[#c4b5fd]/40">
+                                  {isPlayerStarted ? t.watchingNow : t.watch}
                                 </span>
-                              </>
+                              )}
+                            </div>
+
+                            <h4 className="font-display text-sm sm:text-base font-bold text-white leading-snug mt-0.5">
+                              {ep.episodeTitle || `${t.episode} ${epNumber}`}
+                            </h4>
+
+                            {ep.synopsis && (
+                              <p className="text-xs text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                                {ep.synopsis}
+                              </p>
                             )}
                           </div>
-
-                          <h4 className="font-display text-lg font-bold text-white truncate mt-0.5">
-                            {item.title}
-                          </h4>
-
-                          {item.synopsis && (
-                            <p className="text-sm text-slate-400 line-clamp-2 mt-1 leading-snug">
-                              {item.synopsis}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2 mt-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#8b5cf6]/25 border border-[#8b5cf6]/45 text-sm font-semibold text-white">
-                            <Play className="w-3.5 h-3.5 text-[#06b6d4] fill-current" />
-                            <span>
-                              {isSelected && isPlayerStarted ? t.watchingNow : t.watch}
-                            </span>
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
               </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10 shrink-0">
+                  <h3 className="font-display text-xl font-bold text-white">
+                    {t.catalogTitle} ({displayCards.length})
+                  </h3>
+                  <span className="text-sm text-slate-400">{t.clickToWatch}</span>
+                </div>
+
+                {displayCards.length === 0 ? (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center p-6 gap-3">
+                    <Film className="w-10 h-10 text-slate-500" />
+                    <p className="text-base text-slate-300">
+                      {t.noResults} &ldquo;{searchQuery}&rdquo;.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-3">
+                    {displayCards.map(({ item, firstEpisodeId, episodeCount, seasonCount }) => {
+                      const isSameSeries =
+                        (item.category === 'Série' || item.category === 'Anime') &&
+                        activeItem?.category === item.category &&
+                        activeItem?.title.trim().toLowerCase() ===
+                          item.title.trim().toLowerCase();
+
+                      const isSelected = activeItem?.id === item.id || isSameSeries;
+
+                      const CategoryIcon =
+                        item.category === 'Filme'
+                          ? Film
+                          : item.category === 'Série'
+                            ? Tv
+                            : Sparkles;
+
+                      const isCardEpisodic =
+                        item.category === 'Série' || item.category === 'Anime';
+
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={playNavHover}
+                          onClick={() => {
+                            if (isCardEpisodic) {
+                              playActionClick();
+                              if (!isSameSeries) {
+                                setSelectedId(firstEpisodeId);
+                                setIsPlayerStarted(false);
+                              }
+                              setRightPanelMode('episodes');
+                            } else {
+                              playPlayStart();
+                              setSelectedId(firstEpisodeId);
+                              setIsPlayerStarted(true);
+                            }
+                          }}
+                          className={`tv-tile group w-full text-left flex items-stretch gap-3.5 p-3 rounded-xl border cursor-pointer ${
+                            isSelected
+                              ? 'bg-[#8b5cf6]/20 border-[#8b5cf6] shadow-[0_0_24px_rgba(139,92,246,0.22)]'
+                              : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
+                          }`}
+                        >
+                          <div className="w-20 h-28 rounded-lg overflow-hidden shrink-0 bg-gradient-to-br from-[#1a1830] to-[#0f172a] border border-white/10 flex items-center justify-center relative">
+                            {item.coverUrl ? (
+                              <img
+                                src={item.coverUrl}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                }}
+                              />
+                            ) : (
+                              <CategoryIcon className="w-7 h-7 text-[#8b5cf6]" />
+                            )}
+
+                            {/* Botão Play visível em todas as capas */}
+                            <div className="absolute inset-0 bg-black/35 group-hover:bg-black/20 transition-colors flex items-center justify-center">
+                              <div
+                                className={`w-10 h-10 rounded-full flex items-center justify-center border shadow-lg transition-transform duration-200 group-hover:scale-110 ${
+                                  isSelected && isPlayerStarted
+                                    ? 'bg-[#06b6d4] text-slate-950 border-white/60'
+                                    : 'bg-[#8b5cf6]/90 text-white border-white/40'
+                                }`}
+                              >
+                                <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm text-slate-400">
+                                <span
+                                  className={
+                                    item.category === 'Anime'
+                                      ? 'text-[#f59e0b] font-semibold'
+                                      : item.category === 'Série'
+                                        ? 'text-[#06b6d4] font-semibold'
+                                        : 'text-[#8b5cf6] font-semibold'
+                                  }
+                                >
+                                  {t.categories[item.category]}
+                                </span>
+                                {item.year && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-mono-tabular">{item.year}</span>
+                                  </>
+                                )}
+                                {isCardEpisodic && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <span className="font-mono-tabular">
+                                      {seasonCount}{' '}
+                                      {seasonCount === 1 ? t.seasonSingular : t.seasonsPlural} ·{' '}
+                                      {episodeCount}{' '}
+                                      {episodeCount === 1 ? t.epShort : t.epsShort}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+
+                              <h4 className="font-display text-lg font-bold text-white truncate mt-0.5">
+                                {item.title}
+                              </h4>
+
+                              {item.synopsis && (
+                                <p className="text-sm text-slate-400 line-clamp-2 mt-1 leading-snug">
+                                  {item.synopsis}
+                                </p>
+                              )}
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 mt-2">
+                              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#8b5cf6]/25 border border-[#8b5cf6]/45 text-sm font-semibold text-white">
+                                {isCardEpisodic ? (
+                                  <>
+                                    <Layers className="w-3.5 h-3.5 text-[#06b6d4]" />
+                                    <span>
+                                      {isSelected && isPlayerStarted
+                                        ? t.watchingNow
+                                        : t.seasonsAndEpisodes}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Play className="w-3.5 h-3.5 text-[#06b6d4] fill-current" />
+                                    <span>
+                                      {isSelected && isPlayerStarted ? t.watchingNow : t.watch}
+                                    </span>
+                                  </>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}
