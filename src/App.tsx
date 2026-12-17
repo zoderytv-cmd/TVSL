@@ -190,9 +190,13 @@ function readStoredJson<T>(key: string, fallback: T): T {
 
 function loadInitialCatalog(): CatalogItem[] {
   const stored = readStoredJson<CatalogItem[] | null>(STORAGE_KEYS.CATALOG, null);
+  const ilhaMigrationKey = 'migration-ilha-tesouro-2eps';
   if (!stored) {
     try {
-      const curatedIds = DEFAULT_CATALOG.filter((item) => !item.isSample).map((i) => i.id);
+      const curatedIds = [
+        ...DEFAULT_CATALOG.filter((item) => !item.isSample).map((i) => i.id),
+        ilhaMigrationKey,
+      ];
       window.localStorage.setItem(STORAGE_KEYS.CATALOG_SEEDED_IDS, JSON.stringify(curatedIds));
     } catch {
       // Ignora erro de cota
@@ -207,9 +211,18 @@ function loadInitialCatalog(): CatalogItem[] {
       item,
     ])
   );
+  const seededIds = new Set(readStoredJson<string[]>(STORAGE_KEYS.CATALOG_SEEDED_IDS, []));
+  const needsIlhaMigration = !seededIds.has(ilhaMigrationKey);
+
   let migratedCurated = false;
   const cleanedStored = stored
-    .filter((item) => item.id !== 'curated-big-bang-theory')
+    .filter((item) => {
+      if (item.id === 'curated-big-bang-theory') return false;
+      if (needsIlhaMigration && item.title.trim().toLowerCase() === 'a ilha do tesouro') {
+        return false;
+      }
+      return true;
+    })
     .map((item) => {
       const target = tbbtDefaultsById.get(item.id);
       if (target && item.episodeTitle?.startsWith('Ep. ')) {
@@ -222,16 +235,17 @@ function loadInitialCatalog(): CatalogItem[] {
       }
       return item;
     });
-  const hadOldFolder = cleanedStored.length !== stored.length;
+  const hadOldOrMigratedIlha = cleanedStored.length !== stored.length;
 
-  const seededIds = new Set(readStoredJson<string[]>(STORAGE_KEYS.CATALOG_SEEDED_IDS, []));
   const existingIds = new Set(cleanedStored.map((item) => item.id));
   const newlyCurated = DEFAULT_CATALOG.filter(
     (item) => !item.isSample && !seededIds.has(item.id) && !existingIds.has(item.id)
   );
 
-  if (newlyCurated.length > 0 || hadOldFolder || migratedCurated) {
-    const nextSeeded = [...Array.from(seededIds), ...newlyCurated.map((item) => item.id)];
+  if (newlyCurated.length > 0 || hadOldOrMigratedIlha || migratedCurated || needsIlhaMigration) {
+    const nextSeeded = Array.from(
+      new Set([...Array.from(seededIds), ...newlyCurated.map((item) => item.id), ilhaMigrationKey])
+    );
     try {
       window.localStorage.setItem(STORAGE_KEYS.CATALOG_SEEDED_IDS, JSON.stringify(nextSeeded));
     } catch {

@@ -51,6 +51,7 @@ export type TvTab =
 
 export interface EpisodeFeedItem {
   id: string;
+  series?: string;
   title: string;
   type: 'video' | string;
   url: string;

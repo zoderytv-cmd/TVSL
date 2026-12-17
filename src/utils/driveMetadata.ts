@@ -108,13 +108,23 @@ export async function loadEpisodesFeed(signal?: AbortSignal): Promise<EpisodeFee
   if (!Array.isArray(parsed)) {
     throw new Error('episodes.json invalid');
   }
-  const valid = parsed.filter(
-    (entry): entry is EpisodeFeedItem =>
-      Boolean(entry) &&
-      typeof (entry as EpisodeFeedItem).id === 'string' &&
-      typeof (entry as EpisodeFeedItem).title === 'string' &&
-      typeof (entry as EpisodeFeedItem).url === 'string'
-  );
+  const valid: EpisodeFeedItem[] = [];
+  for (const entry of parsed) {
+    if (!entry || typeof entry !== 'object') continue;
+    const raw = entry as Partial<EpisodeFeedItem>;
+    if (typeof raw.title !== 'string' || typeof raw.url !== 'string') continue;
+    const derivedId =
+      typeof raw.id === 'string' && raw.id.trim()
+        ? raw.id.trim()
+        : extractDriveFileIdFromMediaUrl(raw.url) || raw.url;
+    valid.push({
+      id: derivedId,
+      series: typeof raw.series === 'string' && raw.series.trim() ? raw.series.trim() : undefined,
+      title: raw.title,
+      type: typeof raw.type === 'string' ? raw.type : 'video',
+      url: raw.url,
+    });
+  }
   episodesFeedCache = valid;
   return valid;
 }

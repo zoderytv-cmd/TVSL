@@ -152,7 +152,16 @@ export function extractYouTubeVideoId(rawInput: string): string | null {
 }
 
 export function isDirectVideoUrl(url: string): boolean {
-  return /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(url.trim());
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  if (/\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(trimmed)) return true;
+  if (
+    /googleapis\.com\/drive\/v3\/files\/[a-zA-Z0-9_-]+/i.test(trimmed) &&
+    /[?&]alt=media\b/i.test(trimmed)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**

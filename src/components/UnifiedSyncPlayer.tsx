@@ -131,21 +131,37 @@ export function UnifiedSyncPlayer({
     };
   }, [activeMode, mediaUrl]);
 
-  const currentEpisodeIndex = useMemo(() => {
-    if (activeMode !== 'video' || episodesList.length === 0) return -1;
+  const matchedEpisode = useMemo(() => {
+    if (activeMode !== 'video' || episodesList.length === 0) return null;
     const driveId = extractDriveFileIdFromMediaUrl(mediaUrl);
-    return episodesList.findIndex(
-      (ep) => ep.url === mediaUrl || (driveId !== null && ep.id === driveId)
+    return (
+      episodesList.find(
+        (ep) => ep.url === mediaUrl || (driveId !== null && ep.id === driveId)
+      ) ?? null
     );
   }, [activeMode, episodesList, mediaUrl]);
 
-  const matchedEpisode =
-    currentEpisodeIndex >= 0 ? episodesList[currentEpisodeIndex] : null;
+  const activeSeriesEpisodes = useMemo(() => {
+    if (!matchedEpisode) return episodesList;
+    const targetSeries = matchedEpisode.series?.trim().toLowerCase() ?? '';
+    return episodesList.filter(
+      (ep) => (ep.series?.trim().toLowerCase() ?? '') === targetSeries
+    );
+  }, [episodesList, matchedEpisode]);
+
+  const currentEpisodeIndex = useMemo(() => {
+    if (!matchedEpisode || activeSeriesEpisodes.length === 0) return -1;
+    const driveId = extractDriveFileIdFromMediaUrl(mediaUrl);
+    return activeSeriesEpisodes.findIndex(
+      (ep) => ep.url === mediaUrl || (driveId !== null && ep.id === driveId)
+    );
+  }, [activeSeriesEpisodes, matchedEpisode, mediaUrl]);
+
   const prevEpisode =
-    currentEpisodeIndex > 0 ? episodesList[currentEpisodeIndex - 1] : null;
+    currentEpisodeIndex > 0 ? activeSeriesEpisodes[currentEpisodeIndex - 1] : null;
   const nextEpisode =
-    currentEpisodeIndex >= 0 && currentEpisodeIndex < episodesList.length - 1
-      ? episodesList[currentEpisodeIndex + 1]
+    currentEpisodeIndex >= 0 && currentEpisodeIndex < activeSeriesEpisodes.length - 1
+      ? activeSeriesEpisodes[currentEpisodeIndex + 1]
       : null;
 
   // ========== YOUTUBE IFRAME PLAYER API SYNC ==========
@@ -513,9 +529,11 @@ export function UnifiedSyncPlayer({
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h2 className="font-display text-base sm:text-lg font-bold text-white truncate max-w-[360px]">
+                <h2 className="font-display text-base sm:text-lg font-bold text-white truncate max-w-[380px]">
                   {activeMode === 'video' && (resolvedVideoTitle || matchedEpisode?.title)
-                    ? `${resolvedVideoTitle || matchedEpisode?.title}`
+                    ? matchedEpisode?.series
+                      ? `${matchedEpisode.series} — ${resolvedVideoTitle || matchedEpisode.title}`
+                      : `${resolvedVideoTitle || matchedEpisode?.title}`
                     : t.modeLabels[activeMode]}
                 </h2>
                 {hasLslPrim && (

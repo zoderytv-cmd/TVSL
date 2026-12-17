@@ -26,6 +26,34 @@ export const STORAGE_KEYS = {
 // Catálogo oficial + itens de exemplo pré-cadastrados
 export const DEFAULT_CATALOG: CatalogItem[] = [
   {
+    id: 'curated-ilha-tesouro-1',
+    title: 'A Ilha do Tesouro',
+    category: 'Série',
+    season: 1,
+    episode: 1,
+    episodeTitle: 'Episódio 01',
+    driveUrl:
+      'https://www.googleapis.com/drive/v3/files/1dkPnIEnn_4QejzlFfyuyKJy--tJ_wFbi?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    embedUrl:
+      'https://www.googleapis.com/drive/v3/files/1dkPnIEnn_4QejzlFfyuyKJy--tJ_wFbi?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    isFolder: false,
+    isSample: false,
+  },
+  {
+    id: 'curated-ilha-tesouro-2',
+    title: 'A Ilha do Tesouro',
+    category: 'Série',
+    season: 1,
+    episode: 2,
+    episodeTitle: 'Episódio 02',
+    driveUrl:
+      'https://www.googleapis.com/drive/v3/files/1nigsYSpDPA5_loh_cBfFTdrRUDr_ZVqW?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    embedUrl:
+      'https://www.googleapis.com/drive/v3/files/1nigsYSpDPA5_loh_cBfFTdrRUDr_ZVqW?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    isFolder: false,
+    isSample: false,
+  },
+  {
     id: 'curated-tbbt-1',
     title: 'Big Bang: A Teoria',
     category: 'Série',

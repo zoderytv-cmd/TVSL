@@ -26,6 +26,7 @@ import {
   fetchDriveFileName,
   getCachedDriveFileName,
 } from '../utils/driveMetadata';
+import { isDirectVideoUrl } from '../utils/mediaLinks';
 import {
   playActionClick,
   playBackAction,
@@ -52,10 +53,6 @@ const FILTER_MAP: Record<FilterKey, MediaCategory | null> = {
   series: 'Série',
   anime: 'Anime',
 };
-
-function isDirectVideoFile(url: string): boolean {
-  return /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(url.trim());
-}
 
 function formatCountdown(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
@@ -245,10 +242,14 @@ export function CinemaTab({
       const next = seriesEpisodes[currentEpisodeIndex + delta];
       if (next) {
         setSelectedId(next.id);
+        if (onSyncVideo && isDirectVideoUrl(next.embedUrl)) {
+          onSyncVideo(next.embedUrl);
+          return;
+        }
         setIsPlayerStarted(true);
       }
     },
-    [currentEpisodeIndex, seriesEpisodes]
+    [currentEpisodeIndex, seriesEpisodes, onSyncVideo]
   );
 
   // Reinicia o contador ao trocar de episódio ou alterar o tempo de auto-sequência
@@ -274,7 +275,7 @@ export function CinemaTab({
       !hasNextEpisode ||
       !activeItem ||
       activeItem.driveUrl.includes('EXEMPLO_') ||
-      isDirectVideoFile(activeItem.embedUrl)
+      isDirectVideoUrl(activeItem.embedUrl)
     ) {
       return;
     }
@@ -477,6 +478,11 @@ export function CinemaTab({
                       type="button"
                       onMouseEnter={playNavHover}
                       onClick={() => {
+                        if (onSyncVideo && isDirectVideoUrl(activeItem.embedUrl)) {
+                          playPlayStart();
+                          onSyncVideo(activeItem.embedUrl);
+                          return;
+                        }
                         playActionClick();
                         setIsPlayerStarted(true);
                       }}
@@ -533,7 +539,7 @@ export function CinemaTab({
                         onMouseEnter={playNavHover}
                         onClick={() => {
                           playPlayStart();
-                          if (onSyncVideo && isDirectVideoFile(activeItem.embedUrl)) {
+                          if (onSyncVideo && isDirectVideoUrl(activeItem.embedUrl)) {
                             onSyncVideo(activeItem.embedUrl);
                             return;
                           }
@@ -607,7 +613,7 @@ export function CinemaTab({
                     )}
                   </div>
                 </div>
-              ) : isDirectVideoFile(activeItem.embedUrl) ? (
+              ) : isDirectVideoUrl(activeItem.embedUrl) ? (
                 <>
                   <video
                     key={`${activeItem.embedUrl}-${playerReloadNonce}`}
@@ -705,7 +711,7 @@ export function CinemaTab({
                       <>
                         <Loader2 className="w-3.5 h-3.5 text-[#06b6d4] animate-spin" />
                         <span className="text-sky-200">
-                          {isDirectVideoFile(activeItem.embedUrl)
+                          {isDirectVideoUrl(activeItem.embedUrl)
                             ? 'Carregando <video>...'
                             : 'Carregando <iframe>...'}
                         </span>
@@ -848,8 +854,15 @@ export function CinemaTab({
                         <select
                           value={activeItem.id}
                           onChange={(e) => {
+                            const chosen = episodesInActiveSeason.find(
+                              (ep) => ep.id === e.target.value
+                            );
                             playPlayStart();
                             setSelectedId(e.target.value);
+                            if (chosen && onSyncVideo && isDirectVideoUrl(chosen.embedUrl)) {
+                              onSyncVideo(chosen.embedUrl);
+                              return;
+                            }
                             setIsPlayerStarted(true);
                           }}
                           className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-sm sm:text-base font-semibold text-white focus:outline-none focus:border-[#8b5cf6] max-w-[230px] cursor-pointer"
@@ -866,7 +879,7 @@ export function CinemaTab({
                         </select>
                       </label>
 
-                      {seriesEpisodes.length > 1 && !isDirectVideoFile(activeItem.embedUrl) && (
+                      {seriesEpisodes.length > 1 && !isDirectVideoUrl(activeItem.embedUrl) && (
                         <button
                           type="button"
                           onMouseEnter={playNavHover}
@@ -1083,6 +1096,10 @@ export function CinemaTab({
                           onClick={() => {
                             playPlayStart();
                             setSelectedId(ep.id);
+                            if (onSyncVideo && isDirectVideoUrl(ep.embedUrl)) {
+                              onSyncVideo(ep.embedUrl);
+                              return;
+                            }
                             setIsPlayerStarted(true);
                           }}
                           className={`tv-tile group w-full text-left p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-3 ${
