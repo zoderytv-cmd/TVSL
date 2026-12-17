@@ -18,6 +18,10 @@ export interface CatalogItem {
 
 export type RadioGenre =
   | 'Rádios do Brasil'
+  | 'Sertanejo'
+  | 'Forró'
+  | 'Country'
+  | 'Dark Country'
   | 'Lo-Fi / Chill Beats'
   | 'Pop & Hits Internacionais'
   | 'Rock Clássico'
@@ -44,6 +48,13 @@ export type TvTab =
   | 'youtube'
   | 'google'
   | 'adult';
+
+export interface EpisodeFeedItem {
+  id: string;
+  title: string;
+  type: 'video' | string;
+  url: string;
+}
 
 export interface ExternalPlatform {
   id: string;
@@ -84,3 +95,13 @@ export interface PendingExternalRedirect {
   url: string;
   subtitle?: string;
 }
+
+export interface SeriesAdminPreset {
+  title: string;
+  category: MediaCategory;
+  coverUrl?: string;
+  year?: string;
+  season?: number;
+  mode?: 'form' | 'batch';
+}
+

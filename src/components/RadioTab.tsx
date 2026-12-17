@@ -167,10 +167,10 @@ export function RadioTab({
                 playActionClick();
                 setSelectedGenre(genre);
               }}
-              className={`px-4 py-2 rounded-xl text-base font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
+              className={`tv-tab-btn px-4 py-2 rounded-xl text-base font-semibold whitespace-nowrap shrink-0 cursor-pointer border ${
                 active
-                  ? 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-300'
-                  : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-slate-300'
+                  ? 'bg-fuchsia-500/20 border-fuchsia-400 text-fuchsia-300 shadow-[0_0_16px_rgba(217,70,239,0.28)]'
+                  : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-slate-300 hover:text-white'
               }`}
             >
               {genre === 'all' ? t.allGenres : t.genres[genre]}
@@ -186,7 +186,10 @@ export function RadioTab({
       )}
 
       <div className="flex-1 min-h-0 overflow-y-auto tv-scroll p-1">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div
+          key={selectedGenre}
+          className="tv-panel-enter grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+        >
           {filteredStations.map((station) => {
             const isCurrent = currentStation?.id === station.id;
             const isStationPlaying = isCurrent && isPlaying;

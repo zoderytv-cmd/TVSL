@@ -86,11 +86,73 @@ export function isGoogleDriveFolderUrl(url: string): boolean {
   return /\/folders\/|embeddedfolderview/i.test(url);
 }
 
+export interface BatchDriveLinkMatch {
+  rawUrl: string;
+  fileId: string;
+  embedUrl: string;
+}
+
+/**
+ * Extrai múltiplos links individuais de arquivos do Google Drive a partir de um texto colado.
+ */
+export function extractGoogleDriveLinksFromText(rawText: string): {
+  files: BatchDriveLinkMatch[];
+  hasFolderLinks: boolean;
+} {
+  const seenIds = new Set<string>();
+  const files: BatchDriveLinkMatch[] = [];
+  let hasFolderLinks = false;
+
+  const tokens = rawText
+    .split(/[\s,;]+/)
+    .map((token) => token.trim())
+    .filter(Boolean);
+
+  for (const token of tokens) {
+    const parsed = convertGoogleDriveUrl(token);
+    if (!parsed.isValid || !parsed.fileId) continue;
+
+    if (parsed.isFolder) {
+      hasFolderLinks = true;
+      continue;
+    }
+
+    if (seenIds.has(parsed.fileId)) continue;
+    seenIds.add(parsed.fileId);
+
+    files.push({
+      rawUrl: token.startsWith('http')
+        ? token
+        : `https://drive.google.com/file/d/${parsed.fileId}/view?usp=sharing`,
+      fileId: parsed.fileId,
+      embedUrl: parsed.embedUrl,
+    });
+  }
+
+  return { files, hasFolderLinks };
+}
+
 export interface ParsedYouTubeInput {
   mode: 'video' | 'playlist' | 'search';
   embedUrl: string;
   externalUrl: string;
   videoId?: string;
+}
+
+export function extractYouTubeVideoId(rawInput: string): string | null {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return null;
+
+  const match =
+    trimmed.match(
+      /(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/|youtube-nocookie\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+    ) || (/^[a-zA-Z0-9_-]{11}$/.test(trimmed) ? [trimmed, trimmed] : null);
+
+  return match?.[1] ?? null;
+}
+
+export function isDirectVideoUrl(url: string): boolean {
+  return /\.(mp4|webm|ogg|m4v)(\?.*)?$/i.test(url.trim());
 }
 
 /**
@@ -104,12 +166,9 @@ export function parseYouTubeInput(rawInput: string): ParsedYouTubeInput | null {
   const listMatch = trimmed.match(/[?&]list=([a-zA-Z0-9_-]+)/);
 
   // Links de vídeo: watch?v=, youtu.be/, /embed/, /shorts/, /live/
-  const videoMatch =
-    trimmed.match(/(?:youtube\.com\/watch\?.*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{11})/) ||
-    (/^[a-zA-Z0-9_-]{11}$/.test(trimmed) ? [trimmed, trimmed] : null);
+  const videoId = extractYouTubeVideoId(trimmed);
 
-  if (videoMatch?.[1]) {
-    const videoId = videoMatch[1];
+  if (videoId) {
     return {
       mode: 'video',
       videoId,

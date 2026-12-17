@@ -27,6 +27,8 @@ export interface Translations {
     closeMenu: string;
     uiSoundsOn: string;
     uiSoundsOff: string;
+    homeSmartTvBtn: string;
+    syncedRoomLabel: string;
   };
   cinema: {
     title: string;
@@ -75,6 +77,7 @@ export interface Translations {
     seasonsPlural: string;
     episodesOfSeason: string;
     noEpisodesInSeason: string;
+    addEpisodeShortcut: string;
     categories: Record<MediaCategory, string>;
   };
   livetv: {
@@ -283,6 +286,47 @@ export interface Translations {
     errPinLength: string;
     errPinMismatch: string;
     okPinSaved: string;
+    tabBatch: string;
+    existingSeriesLabel: string;
+    newSeriesOption: string;
+    clearFormBtn: string;
+    addEpisodeKeepHint: string;
+    addEpisodeToSeriesBtn: string;
+    batchToSeriesBtn: string;
+    batchTitle: string;
+    batchSubtitle: string;
+    batchPasteLabel: string;
+    batchPastePlaceholder: string;
+    batchDetectedTitle: string;
+    batchNoLinksHint: string;
+    batchFolderWarning: string;
+    batchSaveAllBtn: (count: number) => string;
+    batchOkAdded: (count: number) => string;
+    moviesGroupTitle: string;
+    seriesGroupTitle: string;
+    quickSeasonShort: string;
+    quickEpisodeShort: string;
+  };
+  syncPlayer: {
+    homeSmartTvBtn: string;
+    modeLabels: {
+      youtube: string;
+      video: string;
+      game: string;
+      external: string;
+    };
+    youtubePlaceholder: string;
+    videoPlaceholder: string;
+    externalPlaceholder: string;
+    loadAndPlayBtn: string;
+    playBtn: string;
+    pauseBtn: string;
+    syncTimeBtn: string;
+    reloadGameBtn: string;
+    openLocalBtn: string;
+    invalidYoutubeHint: string;
+    externalSyncedDesc: string;
+    lslSyncedTag: string;
   };
 }
 
@@ -312,6 +356,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeMenu: 'Fechar Menu',
       uiSoundsOn: 'Sons da TV ativados',
       uiSoundsOff: 'Sons da TV silenciados',
+      homeSmartTvBtn: 'Home / Smart TV',
+      syncedRoomLabel: 'Sala Sync',
     },
     cinema: {
       title: 'Meu Cinema & Séries',
@@ -360,6 +406,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       seasonsPlural: 'temps.',
       episodesOfSeason: 'Episódios',
       noEpisodesInSeason: 'Nenhum episódio cadastrado nesta temporada.',
+      addEpisodeShortcut: '+ Episódio',
       categories: {
         Filme: 'Filme',
         Série: 'Série',
@@ -485,6 +532,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       removeAria: 'Remover rádio',
       genres: {
         'Rádios do Brasil': 'Rádios do Brasil',
+        Sertanejo: 'Sertanejo',
+        'Forró': 'Forró',
+        Country: 'Country',
+        'Dark Country': 'Dark Country',
         'Lo-Fi / Chill Beats': 'Lo-Fi / Chill Beats',
         'Pop & Hits Internacionais': 'Pop & Hits Internacionais',
         'Rock Clássico': 'Rock Clássico',
@@ -663,6 +714,54 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPinLength: 'O novo PIN deve ter pelo menos 4 caracteres.',
       errPinMismatch: 'Os dois campos do novo PIN não conferem.',
       okPinSaved: 'PIN atualizado com sucesso.',
+      tabBatch: 'Vários Links (Lote)',
+      existingSeriesLabel: 'Série ou Anime já cadastrada',
+      newSeriesOption: '+ Cadastrar nova série / título',
+      clearFormBtn: 'Limpar / Novo Título',
+      addEpisodeKeepHint:
+        'Ao salvar um episódio, o nome e a capa da série continuam preenchidos para você definir o próximo episódio rapidamente.',
+      addEpisodeToSeriesBtn: '+ Episódio',
+      batchToSeriesBtn: '+ Lote',
+      batchTitle: 'Adicionar Vários Episódios Separados',
+      batchSubtitle:
+        'Cole vários links individuais da sua pasta do Google Drive (mesmo misturados/fora de ordem) e defina a temporada e o número exato de cada episódio.',
+      batchPasteLabel:
+        'Cole os links individuais dos arquivos no Google Drive (um por linha)',
+      batchPastePlaceholder:
+        'https://drive.google.com/file/d/LINK_DO_EP_09/view\nhttps://drive.google.com/file/d/LINK_DO_EP_12/view',
+      batchDetectedTitle: 'Links detectados — defina Temporada e Episódio de cada um',
+      batchNoLinksHint:
+        'Cole os links individuais dos episódios acima para escolher a temporada e o número exato de cada um.',
+      batchFolderWarning:
+        'Links de pasta (/folders/) foram ignorados no lote. Copie os links individuais de cada arquivo de vídeo dentro da pasta do Drive para numerar cada episódio separadamente.',
+      batchSaveAllBtn: (count) => `Salvar ${count} Episódio(s) no Catálogo`,
+      batchOkAdded: (count) => `${count} episódio(s) adicionados e organizados com sucesso.`,
+      moviesGroupTitle: 'Filmes',
+      seriesGroupTitle: 'Séries & Animes (Organizados por Temporada e Episódio)',
+      quickSeasonShort: 'Temp.',
+      quickEpisodeShort: 'Ep.',
+    },
+    syncPlayer: {
+      homeSmartTvBtn: 'Home / Smart TV',
+      modeLabels: {
+        youtube: 'YouTube Sincronizado',
+        video: 'Vídeo HTML5 Sincronizado',
+        game: 'Arcade na TV · Resident Evil 3',
+        external: 'Portal Externo na Tela',
+      },
+      youtubePlaceholder: 'Cole o link do YouTube (watch?v=, youtu.be/, shorts/, embed/)...',
+      videoPlaceholder: 'Cole a URL direta do vídeo (.mp4, .webm, .ogg)...',
+      externalPlaceholder: 'Cole a URL externa para exibir na Smart TV...',
+      loadAndPlayBtn: 'Carregar & Tocar',
+      playBtn: 'Play',
+      pauseBtn: 'Pause',
+      syncTimeBtn: 'Sincronizar Tempo',
+      reloadGameBtn: 'Reiniciar Jogo',
+      openLocalBtn: 'Abrir Link Agora',
+      invalidYoutubeHint: 'Cole acima um link válido do YouTube para iniciar para todos os avatares.',
+      externalSyncedDesc:
+        'Este endereço externo está ativo para a TV. Se o script LSL estiver conectado, a prim do Second Life já foi atualizada para todos.',
+      lslSyncedTag: 'LSL Prim Conectada',
     },
   },
   en: {
@@ -690,6 +789,8 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       closeMenu: 'Close Menu',
       uiSoundsOn: 'TV UI sounds on',
       uiSoundsOff: 'TV UI sounds muted',
+      homeSmartTvBtn: 'Home / Smart TV',
+      syncedRoomLabel: 'Sync Room',
     },
     cinema: {
       title: 'My Cinema & Series',
@@ -738,6 +839,7 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       seasonsPlural: 'seasons',
       episodesOfSeason: 'Episodes',
       noEpisodesInSeason: 'No episodes added for this season.',
+      addEpisodeShortcut: '+ Episode',
       categories: {
         Filme: 'Movie',
         Série: 'Series',
@@ -863,6 +965,10 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       removeAria: 'Remove station',
       genres: {
         'Rádios do Brasil': 'Brazilian Radio',
+        Sertanejo: 'Sertanejo',
+        'Forró': 'Forró',
+        Country: 'Country',
+        'Dark Country': 'Dark Country',
         'Lo-Fi / Chill Beats': 'Lo-Fi / Chill Beats',
         'Pop & Hits Internacionais': 'Pop & International Hits',
         'Rock Clássico': 'Classic Rock',
@@ -1041,6 +1147,53 @@ export const TRANSLATIONS: Record<Language, Translations> = {
       errPinLength: 'New PIN must be at least 4 characters long.',
       errPinMismatch: 'PIN confirmation does not match.',
       okPinSaved: 'PIN updated successfully.',
+      tabBatch: 'Batch Episodes',
+      existingSeriesLabel: 'Pick existing series or anime',
+      newSeriesOption: '+ Create new series / title',
+      clearFormBtn: 'Clear / New Title',
+      addEpisodeKeepHint:
+        'After saving an episode, the series title and cover stay filled so you can immediately add the next episode link.',
+      addEpisodeToSeriesBtn: '+ Episode',
+      batchToSeriesBtn: '+ Batch',
+      batchTitle: 'Add Multiple Separate Episode Links',
+      batchSubtitle:
+        'Paste multiple individual Google Drive file links from your folder (even out of order) and set the exact Season and Episode number for each.',
+      batchPasteLabel: 'Paste individual Google Drive file links (one per line)',
+      batchPastePlaceholder:
+        'https://drive.google.com/file/d/EPISODE_09_LINK/view\nhttps://drive.google.com/file/d/EPISODE_12_LINK/view',
+      batchDetectedTitle: 'Detected links — set Season & Episode for each file',
+      batchNoLinksHint:
+        'Paste individual episode file links above to assign the exact season and episode number to each.',
+      batchFolderWarning:
+        'Folder links (/folders/) were skipped in batch mode. Open the folder in Google Drive and copy individual video file links so each episode can be numbered accurately.',
+      batchSaveAllBtn: (count) => `Save ${count} Episode(s) to Catalog`,
+      batchOkAdded: (count) => `${count} episode(s) added and organized successfully.`,
+      moviesGroupTitle: 'Movies',
+      seriesGroupTitle: 'Series & Anime (Grouped by Season & Episode)',
+      quickSeasonShort: 'S',
+      quickEpisodeShort: 'Ep.',
+    },
+    syncPlayer: {
+      homeSmartTvBtn: 'Home / Smart TV',
+      modeLabels: {
+        youtube: 'Synced YouTube',
+        video: 'Synced HTML5 Video',
+        game: 'TV Arcade · Resident Evil 3',
+        external: 'External Web Portal',
+      },
+      youtubePlaceholder: 'Paste a YouTube URL (watch?v=, youtu.be/, shorts/, embed/)...',
+      videoPlaceholder: 'Paste a direct video URL (.mp4, .webm, .ogg)...',
+      externalPlaceholder: 'Paste an external URL to load on the Smart TV...',
+      loadAndPlayBtn: 'Load & Play',
+      playBtn: 'Play',
+      pauseBtn: 'Pause',
+      syncTimeBtn: 'Sync Time',
+      reloadGameBtn: 'Restart Game',
+      openLocalBtn: 'Open Link Now',
+      invalidYoutubeHint: 'Paste a valid YouTube link above to start synced playback for all avatars.',
+      externalSyncedDesc:
+        'This external URL is active on the TV. When connected to an LSL HTTP-in script, the Second Life prim updates automatically for everyone.',
+      lslSyncedTag: 'LSL Prim Linked',
     },
   },
 };

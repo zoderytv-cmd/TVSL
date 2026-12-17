@@ -11,6 +11,23 @@ interface ExternalLaunchModalProps {
 
 export function ExternalLaunchModal({ target, onCancel, t }: ExternalLaunchModalProps) {
   const [secondsLeft, setSecondsLeft] = useState(3);
+  const [renderedTarget, setRenderedTarget] = useState<PendingExternalRedirect | null>(target);
+  const [isClosing, setIsClosing] = useState(false);
+
+  useEffect(() => {
+    if (target) {
+      setRenderedTarget(target);
+      setIsClosing(false);
+      return;
+    }
+    if (!renderedTarget) return;
+    setIsClosing(true);
+    const timer = window.setTimeout(() => {
+      setRenderedTarget(null);
+      setIsClosing(false);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [target, renderedTarget]);
 
   useEffect(() => {
     if (!target) {
@@ -33,10 +50,10 @@ export function ExternalLaunchModal({ target, onCancel, t }: ExternalLaunchModal
     return () => window.clearInterval(interval);
   }, [target]);
 
-  if (!target) return null;
+  if (!renderedTarget) return null;
 
   const handleOpenNow = () => {
-    window.location.href = target.url;
+    window.location.href = renderedTarget.url;
   };
 
   return (
@@ -44,9 +61,15 @@ export function ExternalLaunchModal({ target, onCancel, t }: ExternalLaunchModal
       role="dialog"
       aria-modal="true"
       aria-labelledby="moap-redirect-title"
-      className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6"
+      className={`fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6 ${
+        isClosing ? 'tv-backdrop-exit pointer-events-none' : 'tv-backdrop-enter'
+      }`}
     >
-      <div className="tv-modal-enter w-full max-w-xl tv-glass-elevated rounded-2xl p-8 flex flex-col gap-6 border border-[#06b6d4]/40 shadow-[0_0_60px_rgba(6,182,212,0.2)]">
+      <div
+        className={`${
+          isClosing ? 'tv-modal-exit' : 'tv-modal-enter'
+        } w-full max-w-xl tv-glass-elevated rounded-2xl p-8 flex flex-col gap-6 border border-[#06b6d4]/40 shadow-[0_0_60px_rgba(6,182,212,0.2)]`}
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-[#06b6d4]/20 border border-[#06b6d4]/50 flex items-center justify-center text-[#06b6d4] shrink-0">
@@ -55,7 +78,7 @@ export function ExternalLaunchModal({ target, onCancel, t }: ExternalLaunchModal
             <div>
               <p className="text-sm font-semibold text-[#06b6d4]">{t.openingLabel}</p>
               <h2 id="moap-redirect-title" className="font-display text-2xl font-bold text-white">
-                {target.title}
+                {renderedTarget.title}
               </h2>
             </div>
           </div>
@@ -77,7 +100,7 @@ export function ExternalLaunchModal({ target, onCancel, t }: ExternalLaunchModal
         <p className="text-base text-slate-300">
           {t.redirectingIn}{' '}
           <span className="font-mono-tabular font-bold text-[#06b6d4]">{secondsLeft}s</span>{' '}
-          {t.toLabel} <span className="text-slate-100 break-all">{target.url}</span>
+          {t.toLabel} <span className="text-slate-100 break-all">{renderedTarget.url}</span>
         </p>
 
         <div className="flex flex-wrap items-center justify-end gap-3 pt-2">

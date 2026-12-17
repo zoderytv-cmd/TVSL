@@ -33,6 +33,10 @@
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
   }
+
+  .font-logo {
+    font-family: 'Orbitron', 'Outfit', system-ui, -apple-system, sans-serif;
+  }
 }
 
 /* Custom sleek scrollbar for internal panels only */
@@ -77,13 +81,13 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 24px 60px rgba(0, 0, 0, 0.6);
 }
 
-/* Android TV Interactive Card Focus Halo & Scale */
+/* Android TV Interactive Card & Tab Transitions */
 .tv-tile {
   transition:
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms ease,
-    box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 200ms ease;
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease;
 }
 
 .tv-tile:hover,
@@ -95,35 +99,124 @@
     0 0 26px rgba(6, 182, 212, 0.16);
 }
 
-/* Smooth Stage & Modal Entrance (compositor-only) */
-@keyframes tvStageEnter {
+.tv-tab-btn {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 260ms ease,
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease;
+}
+
+.tv-tab-btn:active {
+  transform: scale(0.97);
+}
+
+/* Smooth Directional Stage & Panel Transitions (compositor-only) */
+@keyframes tvStageEnterNext {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translate3d(26px, 4px, 0) scale(0.986);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tvStageEnterPrev {
+  from {
+    opacity: 0;
+    transform: translate3d(-26px, 4px, 0) scale(0.986);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .tv-stage-enter {
-  animation: tvStageEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tvStageEnterNext 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.tv-stage-enter-prev {
+  animation: tvStageEnterPrev 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes tvPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.988);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.tv-panel-enter {
+  animation: tvPanelEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Modal Backdrop & Dialog Spring Animations (Open + Close) */
+@keyframes tvBackdropEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tvBackdropExit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.tv-backdrop-enter {
+  animation: tvBackdropEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tv-backdrop-exit {
+  animation: tvBackdropExit 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @keyframes tvModalPop {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translate3d(0, 18px, 0) scale(0.94);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes tvModalExit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.955);
   }
 }
 
 .tv-modal-enter {
-  animation: tvModalPop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: tvModalPop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.tv-modal-exit {
+  animation: tvModalExit 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: transform, opacity;
 }
 
 /* Subtle Ambient Drift for TV OS Background */
@@ -157,15 +250,32 @@
   animation: eqPulse 0.85s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
+.eq-reactive-bar {
+  transform-origin: bottom;
+  will-change: transform, opacity;
+}
+
+.eq-peak-cap {
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .eq-bar,
   .tv-stage-enter,
+  .tv-stage-enter-prev,
+  .tv-panel-enter,
+  .tv-backdrop-enter,
+  .tv-backdrop-exit,
   .tv-modal-enter,
+  .tv-modal-exit,
   .tv-ambient-orb {
     animation: none !important;
   }
   .eq-bar {
     transform: scaleY(0.6);
+  }
+  .eq-reactive-bar {
+    transform: scaleY(0.45) !important;
   }
   .tv-tile:hover,
   .tv-tile:focus-visible {

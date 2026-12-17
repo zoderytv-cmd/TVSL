@@ -1,20 +1,22 @@
-import { useState } from 'react';
-import { ArrowUpRight, Maximize2, Minimize2, Play, Youtube } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowUpRight, Maximize2, Minimize2, Pause, Play, Youtube } from 'lucide-react';
 import { YOUTUBE_FEATURED_EMBEDS } from '../data/defaultData';
 import type { Translations } from '../i18n/translations';
 import type { PendingExternalRedirect } from '../types/tv';
-import { parseYouTubeInput } from '../utils/mediaLinks';
-import { playActionClick, playModalOpen, playNavHover } from '../utils/tvSounds';
+import { extractYouTubeVideoId, parseYouTubeInput } from '../utils/mediaLinks';
+import { playActionClick, playBackAction, playModalOpen, playNavHover, playPlayStart } from '../utils/tvSounds';
+import { loadYouTubeIframeApi, type YTPlayerInstance } from '../utils/youtubePlayerApi';
 
 interface YouTubeTabProps {
   onOpenExternal: (target: PendingExternalRedirect) => void;
+  onSyncYouTube?: (youtubeUrl: string) => void;
   t: Translations['youtube'];
 }
 
 const YOUTUBE_LOGO_URL =
   'https://upload.wikimedia.org/wikipedia/commons/0/09/YouTube_full-color_icon_%282017%29.svg';
 
-export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
+export function YouTubeTab({ onOpenExternal, onSyncYouTube, t }: YouTubeTabProps) {
   const [ytInput, setYtInput] = useState('');
   const [activeVideoId, setActiveVideoId] = useState(YOUTUBE_FEATURED_EMBEDS[0].videoId);
   const [ytEmbedUrl, setYtEmbedUrl] = useState(
@@ -26,9 +28,94 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
   const [ytExpanded, setYtExpanded] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<string, boolean>>({});
+  const [isLocalPlaying, setIsLocalPlaying] = useState(false);
+
+  const playerHostRef = useRef<HTMLDivElement | null>(null);
+  const playerRef = useRef<YTPlayerInstance | null>(null);
+
+  useEffect(() => {
+    if (!activeVideoId) {
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // Ignora
+        }
+        playerRef.current = null;
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const setupLocalApi = async () => {
+      try {
+        const YT = await loadYouTubeIframeApi();
+        if (cancelled || !playerHostRef.current) return;
+
+        if (playerRef.current) {
+          playerRef.current.loadVideoById(activeVideoId, 0);
+          return;
+        }
+
+        playerRef.current = new YT.Player(playerHostRef.current, {
+          width: '100%',
+          height: '100%',
+          videoId: activeVideoId,
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            enablejsapi: 1,
+            origin: window.location.origin,
+          },
+          events: {
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.PLAYING) setIsLocalPlaying(true);
+              if (event.data === YT.PlayerState.PAUSED) setIsLocalPlaying(false);
+            },
+          },
+        });
+      } catch {
+        // Fallback silencioso
+      }
+    };
+
+    void setupLocalApi();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVideoId]);
+
+  useEffect(() => {
+    return () => {
+      if (playerRef.current) {
+        try {
+          playerRef.current.destroy();
+        } catch {
+          // Ignora
+        }
+        playerRef.current = null;
+      }
+    };
+  }, []);
 
   const handleYouTubeSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const extractedId = extractYouTubeVideoId(ytInput);
+    if (extractedId) {
+      const watchUrl = `https://www.youtube.com/watch?v=${extractedId}`;
+      if (onSyncYouTube) {
+        playPlayStart();
+        onSyncYouTube(watchUrl);
+        return;
+      }
+      setActiveVideoId(extractedId);
+      setYtExternalUrl(watchUrl);
+      setIsLocalPlaying(true);
+      return;
+    }
+
     const parsed = parseYouTubeInput(ytInput);
     if (!parsed) return;
     setActiveVideoId('');
@@ -37,9 +124,16 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
   };
 
   const handleSelectFeatured = (videoId: string) => {
+    const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    if (onSyncYouTube) {
+      playPlayStart();
+      onSyncYouTube(watchUrl);
+      return;
+    }
     setActiveVideoId(videoId);
     setYtEmbedUrl(`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`);
-    setYtExternalUrl(`https://www.youtube.com/watch?v=${videoId}`);
+    setYtExternalUrl(watchUrl);
+    setIsLocalPlaying(true);
   };
 
   return (
@@ -106,9 +200,49 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
             </button>
           </form>
 
+          {activeVideoId && (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playPlayStart();
+                  if (onSyncYouTube) {
+                    onSyncYouTube(`https://www.youtube.com/watch?v=${activeVideoId}`);
+                    return;
+                  }
+                  playerRef.current?.playVideo();
+                }}
+                aria-label="Play"
+                className={`px-3.5 py-3 rounded-xl border text-sm font-bold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  isLocalPlaying
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+                    : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/15 text-white'
+                }`}
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Play</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playBackAction();
+                  playerRef.current?.pauseVideo();
+                }}
+                aria-label="Pause"
+                className="px-3.5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-sm font-bold text-white flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Pause className="w-4 h-4 fill-current" />
+                <span>Pause</span>
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
-            onClick={() => setYtExpanded((prev) => !prev)}
+            onClick={() => {
+              playActionClick();
+              setYtExpanded((prev) => !prev);
+            }}
             className="px-4 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/12 text-sm font-semibold text-white transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0"
           >
             {ytExpanded ? (
@@ -186,16 +320,21 @@ export function YouTubeTab({ onOpenExternal, t }: YouTubeTabProps) {
         )}
 
         <div className="flex-1 min-h-[220px] aspect-video lg:aspect-auto rounded-xl overflow-hidden bg-black border border-white/10">
-          <iframe
-            key={ytEmbedUrl}
-            src={ytEmbedUrl}
-            title={t.title}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="w-full h-full border-0"
-          />
+          {activeVideoId ? (
+            <div ref={playerHostRef} className="w-full h-full" />
+          ) : (
+            <iframe
+              key={ytEmbedUrl}
+              src={ytEmbedUrl}
+              title={t.title}
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+              className="w-full h-full border-0"
+            />
+          )}
         </div>
       </div>
     </div>
   );
 }
+

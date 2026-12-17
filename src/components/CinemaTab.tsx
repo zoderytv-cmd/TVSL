@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
@@ -7,16 +8,24 @@ import {
   Film,
   Layers,
   ListVideo,
+  Loader2,
   Maximize2,
   Minimize2,
   Play,
+  Plus,
+  RefreshCw,
   Settings,
   Sparkles,
   Timer,
   Tv,
 } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
-import type { CatalogItem, MediaCategory } from '../types/tv';
+import type { CatalogItem, MediaCategory, SeriesAdminPreset } from '../types/tv';
+import {
+  extractDriveFileIdFromMediaUrl,
+  fetchDriveFileName,
+  getCachedDriveFileName,
+} from '../utils/driveMetadata';
 import {
   playActionClick,
   playBackAction,
@@ -30,6 +39,8 @@ interface CinemaTabProps {
   catalog: CatalogItem[];
   searchQuery: string;
   onOpenAdmin: () => void;
+  onOpenAdminWithSeries?: (preset: SeriesAdminPreset) => void;
+  onSyncVideo?: (videoUrl: string) => void;
   t: Translations['cinema'];
 }
 
@@ -52,7 +63,14 @@ function formatCountdown(totalSeconds: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabProps) {
+export function CinemaTab({
+  catalog,
+  searchQuery,
+  onOpenAdmin,
+  onOpenAdminWithSeries,
+  onSyncVideo,
+  t,
+}: CinemaTabProps) {
   const [filter, setFilter] = useState<FilterKey>('all');
   const [selectedId, setSelectedId] = useState<string>(() => catalog[0]?.id ?? '');
   const [isExpanded, setIsExpanded] = useState(false);
@@ -60,6 +78,11 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
   const [rightPanelMode, setRightPanelMode] = useState<'catalog' | 'episodes'>('catalog');
   const [autoNextMinutes, setAutoNextMinutes] = useState<0 | 22 | 45>(22);
   const [secondsRemaining, setSecondsRemaining] = useState<number>(22 * 60);
+  const [playerMediaStatus, setPlayerMediaStatus] = useState<
+    'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'error'
+  >('idle');
+  const [playerMediaError, setPlayerMediaError] = useState<string | null>(null);
+  const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
 
   const filteredCatalog = useMemo(() => {
     const targetCategory = FILTER_MAP[filter];
@@ -106,6 +129,67 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
         return (a.episode ?? 1) - (b.episode ?? 1);
       });
   }, [activeItem, catalog]);
+
+  const [driveEpisodeNames, setDriveEpisodeNames] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (seriesEpisodes.length === 0) return;
+    let cancelled = false;
+
+    const toResolve: { itemId: string; driveId: string }[] = [];
+    const hydrated: Record<string, string> = {};
+
+    for (const ep of seriesEpisodes) {
+      const hasGenericTitle =
+        !ep.episodeTitle || /^epis[oó]dio\s+\d+$/i.test(ep.episodeTitle.trim());
+      if (!hasGenericTitle) continue;
+      const driveId =
+        extractDriveFileIdFromMediaUrl(ep.driveUrl) ||
+        extractDriveFileIdFromMediaUrl(ep.embedUrl);
+      if (!driveId) continue;
+
+      const cached = getCachedDriveFileName(driveId);
+      if (cached) {
+        hydrated[ep.id] = cached;
+      } else {
+        toResolve.push({ itemId: ep.id, driveId });
+      }
+    }
+
+    if (Object.keys(hydrated).length > 0) {
+      setDriveEpisodeNames((prev) => ({ ...prev, ...hydrated }));
+    }
+
+    if (toResolve.length === 0) return;
+
+    void (async () => {
+      const BATCH_SIZE = 5;
+      for (let i = 0; i < toResolve.length; i += BATCH_SIZE) {
+        if (cancelled) break;
+        const chunk = toResolve.slice(i, i + BATCH_SIZE);
+        const results = await Promise.allSettled(
+          chunk.map(async ({ itemId, driveId }) => ({
+            itemId,
+            name: await fetchDriveFileName(driveId),
+          }))
+        );
+        if (cancelled) break;
+        const resolved: Record<string, string> = {};
+        for (const res of results) {
+          if (res.status === 'fulfilled' && res.value.name) {
+            resolved[res.value.itemId] = res.value.name;
+          }
+        }
+        if (Object.keys(resolved).length > 0) {
+          setDriveEpisodeNames((prev) => ({ ...prev, ...resolved }));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [seriesEpisodes]);
 
   const availableSeasons = useMemo(() => {
     const seasons = new Set<number>();
@@ -171,6 +255,16 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
   useEffect(() => {
     setSecondsRemaining(autoNextMinutes * 60);
   }, [activeItem?.id, autoNextMinutes]);
+
+  useEffect(() => {
+    if (!isPlayerStarted || !activeItem) {
+      setPlayerMediaStatus('idle');
+      setPlayerMediaError(null);
+      return;
+    }
+    setPlayerMediaStatus('loading');
+    setPlayerMediaError(null);
+  }, [isPlayerStarted, activeItem?.id, activeItem?.embedUrl, playerReloadNonce]);
 
   // Avança automaticamente do episódio 1 até terminar a sequência quando ativo
   useEffect(() => {
@@ -281,7 +375,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     playActionClick();
                     setFilter(key);
                   }}
-                  className={`px-4 py-2 rounded-xl text-base font-semibold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`tv-tab-btn px-4 py-2 rounded-xl text-base font-semibold whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'bg-[#8b5cf6] text-white shadow-[0_0_20px_rgba(139,92,246,0.4)]'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -439,6 +533,10 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                         onMouseEnter={playNavHover}
                         onClick={() => {
                           playPlayStart();
+                          if (onSyncVideo && isDirectVideoFile(activeItem.embedUrl)) {
+                            onSyncVideo(activeItem.embedUrl);
+                            return;
+                          }
                           setIsPlayerStarted(true);
                         }}
                         className="tv-tile px-8 py-3.5 rounded-2xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-lg font-bold shadow-[0_0_28px_rgba(139,92,246,0.5)] flex items-center gap-2.5 cursor-pointer"
@@ -510,26 +608,71 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                   </div>
                 </div>
               ) : isDirectVideoFile(activeItem.embedUrl) ? (
-                <video
-                  key={activeItem.embedUrl}
-                  src={activeItem.embedUrl}
-                  controls
-                  autoPlay
-                  onEnded={() => {
-                    if (hasNextEpisode) {
-                      playActionClick();
-                      handleStepEpisode(1);
-                    }
-                  }}
-                  className="w-full h-full bg-black object-contain"
-                />
+                <>
+                  <video
+                    key={`${activeItem.embedUrl}-${playerReloadNonce}`}
+                    src={activeItem.embedUrl}
+                    controls
+                    autoPlay
+                    onLoadStart={() => {
+                      setPlayerMediaStatus('loading');
+                      setPlayerMediaError(null);
+                    }}
+                    onWaiting={() => setPlayerMediaStatus('loading')}
+                    onCanPlay={(e) => {
+                      setPlayerMediaError(null);
+                      setPlayerMediaStatus(e.currentTarget.paused ? 'paused' : 'playing');
+                    }}
+                    onPlaying={() => {
+                      setPlayerMediaError(null);
+                      setPlayerMediaStatus('playing');
+                    }}
+                    onPause={(e) => {
+                      if (!e.currentTarget.error) {
+                        setPlayerMediaStatus('paused');
+                      }
+                    }}
+                    onError={(e) => {
+                      const err = e.currentTarget.error;
+                      const codeLabel =
+                        err?.code === 1
+                          ? 'MEDIA_ERR_ABORTED (cód. 1)'
+                          : err?.code === 2
+                            ? 'MEDIA_ERR_NETWORK (cód. 2)'
+                            : err?.code === 3
+                              ? 'MEDIA_ERR_DECODE (cód. 3)'
+                              : err?.code === 4
+                                ? 'MEDIA_ERR_SRC_NOT_SUPPORTED (cód. 4)'
+                                : 'Erro no elemento <video>';
+                      setPlayerMediaStatus('error');
+                      setPlayerMediaError(
+                        err?.message ? `${codeLabel} — ${err.message}` : codeLabel
+                      );
+                    }}
+                    onEnded={() => {
+                      if (hasNextEpisode) {
+                        playActionClick();
+                        handleStepEpisode(1);
+                      }
+                    }}
+                    className="w-full h-full bg-black object-contain"
+                  />
+                </>
               ) : (
                 <iframe
-                  key={activeItem.embedUrl}
+                  key={`${activeItem.embedUrl}-${playerReloadNonce}`}
                   src={activeItem.embedUrl}
                   title={activeItem.title}
                   allow="autoplay; fullscreen; picture-in-picture"
                   allowFullScreen
+                  onLoad={() => {
+                    setPlayerMediaError(null);
+                    setPlayerMediaStatus('ready');
+                  }}
+                  onError={() => {
+                    setPlayerMediaStatus('error');
+                    setPlayerMediaError('Falha ao carregar o player <iframe>.');
+                  }}
                   className="w-full h-full border-0 bg-black"
                 />
               )
@@ -550,6 +693,56 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                 </button>
               </div>
             )}
+
+            {/* Status do player apenas durante carregamento ou erro */}
+            {activeItem &&
+              !isSamplePlaceholder &&
+              isPlayerStarted &&
+              (playerMediaStatus === 'loading' || playerMediaStatus === 'error') && (
+                <>
+                  <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/80 border border-white/15 backdrop-blur-md text-xs font-mono-tabular">
+                    {playerMediaStatus === 'loading' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 text-[#06b6d4] animate-spin" />
+                        <span className="text-sky-200">
+                          {isDirectVideoFile(activeItem.embedUrl)
+                            ? 'Carregando <video>...'
+                            : 'Carregando <iframe>...'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                        <span className="text-rose-200">
+                          {playerMediaError || 'Erro no player'}
+                        </span>
+                      </>
+                    )}
+                  </div>
+
+                  {playerMediaStatus === 'error' && (
+                    <div className="absolute inset-0 z-10 bg-[#090910]/90 backdrop-blur-sm flex items-center justify-center p-6">
+                      <div className="max-w-md w-full tv-glass-elevated rounded-2xl p-5 border border-rose-500/40 flex flex-col items-center text-center gap-3">
+                        <AlertTriangle className="w-8 h-8 text-rose-400" />
+                        <p className="text-sm font-mono-tabular text-rose-200">
+                          {playerMediaError || 'Erro ao carregar o player.'}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playActionClick();
+                            setPlayerReloadNonce((n) => n + 1);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-[#8b5cf6] hover:bg-[#7c3aed] text-white text-sm font-bold flex items-center gap-2 cursor-pointer"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          <span>Recarregar Player</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
 
             {/* Botões de Controle do Player */}
             <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
@@ -624,19 +817,9 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                         <span className="font-mono-tabular">{activeItem.year}</span>
                       </>
                     )}
-                    {(activeItem.category === 'Série' || activeItem.category === 'Anime') && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="font-mono-tabular text-[#f59e0b]">
-                          {t.season} {activeItem.season ?? 1} · {t.episode}{' '}
-                          {activeItem.episode ?? 1}
-                        </span>
-                      </>
-                    )}
                   </div>
-                  <h3 className="font-display text-xl font-bold text-white truncate">
+                  <h3 className="font-display text-xl font-bold text-white break-words leading-snug">
                     {activeItem.title}
-                    {activeItem.episodeTitle ? ` — ${activeItem.episodeTitle}` : ''}
                   </h3>
                 </div>
 
@@ -671,12 +854,15 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                           }}
                           className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/15 text-sm sm:text-base font-semibold text-white focus:outline-none focus:border-[#8b5cf6] max-w-[230px] cursor-pointer"
                         >
-                          {episodesInActiveSeason.map((ep) => (
-                            <option key={ep.id} value={ep.id} className="bg-[#12121f] text-white">
-                              Ep. {String(ep.episode ?? 1).padStart(2, '0')}
-                              {ep.episodeTitle ? ` — ${ep.episodeTitle}` : ''}
-                            </option>
-                          ))}
+                          {episodesInActiveSeason.map((ep) => {
+                            const epLabel = driveEpisodeNames[ep.id] || ep.episodeTitle;
+                            return (
+                              <option key={ep.id} value={ep.id} className="bg-[#12121f] text-white">
+                                Ep. {String(ep.episode ?? 1).padStart(2, '0')}
+                                {epLabel ? ` — ${epLabel}` : ''}
+                              </option>
+                            );
+                          })}
                         </select>
                       </label>
 
@@ -736,60 +922,6 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     </div>
                   )}
               </div>
-
-              {/* Botões Sequenciais de Temporada & Episódios */}
-              {(episodesInActiveSeason.length > 1 || availableSeasons.length > 1) && (
-                <div className="pt-2 border-t border-white/10 flex flex-wrap items-center gap-2">
-                  {availableSeasons.length > 1 && (
-                    <div className="flex items-center gap-1.5 mr-2 pr-2 border-r border-white/10">
-                      {availableSeasons.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onMouseEnter={playNavHover}
-                          onClick={() => handleSelectSeason(s, true)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer ${
-                            activeSeason === s
-                              ? 'bg-[#f59e0b] text-slate-950 border-[#fde68a]'
-                              : 'bg-white/[0.05] hover:bg-white/[0.12] text-slate-300 border-white/10'
-                          }`}
-                        >
-                          T{String(s).padStart(2, '0')}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">
-                    {t.episodesOfSeason} (T{String(activeSeason).padStart(2, '0')}):
-                  </span>
-                  {episodesInActiveSeason.map((ep, idx) => {
-                    const isCurrent = ep.id === activeItem.id;
-                    const epNum = ep.episode ?? idx + 1;
-                    return (
-                      <button
-                        key={ep.id}
-                        type="button"
-                        onMouseEnter={playNavHover}
-                        onClick={() => {
-                          playPlayStart();
-                          setSelectedId(ep.id);
-                          setIsPlayerStarted(true);
-                        }}
-                        title={ep.episodeTitle || `${t.episode} ${epNum}`}
-                        className={`px-3 py-1.5 rounded-xl border text-sm font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                          isCurrent
-                            ? 'bg-[#8b5cf6] border-[#c4b5fd] text-white shadow-[0_0_16px_rgba(139,92,246,0.5)]'
-                            : 'bg-white/[0.05] hover:bg-white/[0.14] border-white/10 text-slate-200'
-                        }`}
-                      >
-                        <Play className="w-3.5 h-3.5 fill-current" />
-                        <span>Ep. {epNum}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -806,7 +938,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     playActionClick();
                     setRightPanelMode('catalog');
                   }}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                  className={`tv-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold cursor-pointer ${
                     rightPanelMode === 'catalog'
                       ? 'bg-[#8b5cf6] text-white shadow-[0_0_18px_rgba(139,92,246,0.45)]'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -824,7 +956,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     playActionClick();
                     setRightPanelMode('episodes');
                   }}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all cursor-pointer ${
+                  className={`tv-tab-btn flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold cursor-pointer ${
                     rightPanelMode === 'episodes'
                       ? 'bg-[#06b6d4] text-slate-950 shadow-[0_0_18px_rgba(6,182,212,0.45)]'
                       : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
@@ -837,7 +969,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
             )}
 
             {rightPanelMode === 'episodes' && isActiveEpisodic && activeItem ? (
-              <div className="flex-1 min-h-0 flex flex-col">
+              <div key="episodes-panel" className="flex-1 min-h-0 flex flex-col tv-panel-enter">
                 <div className="pb-3 mb-3 border-b border-white/10 shrink-0 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <button
@@ -861,9 +993,32 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     </span>
                   </div>
 
-                  <h3 className="font-display text-lg font-bold text-white truncate">
-                    {activeItem.title}
-                  </h3>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-display text-lg font-bold text-white truncate">
+                      {activeItem.title}
+                    </h3>
+                    {onOpenAdminWithSeries && (
+                      <button
+                        type="button"
+                        onMouseEnter={playNavHover}
+                        onClick={() => {
+                          playModalOpen();
+                          onOpenAdminWithSeries({
+                            title: activeItem.title,
+                            category: activeItem.category,
+                            coverUrl: activeItem.coverUrl,
+                            year: activeItem.year,
+                            season: browsingSeason,
+                            mode: 'form',
+                          });
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#8b5cf6]/25 hover:bg-[#8b5cf6]/45 border border-[#8b5cf6]/50 text-xs font-bold text-white flex items-center gap-1 shrink-0 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>{t.addEpisodeShortcut}</span>
+                      </button>
+                    )}
+                  </div>
 
                   {/* Seletor de Temporada (Season Tabs) */}
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -882,7 +1037,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                             playDpadStep('next');
                             setBrowsingSeason(seasonNum);
                           }}
-                          className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                          className={`tv-tab-btn px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
                             isSelectedSeason
                               ? 'bg-[#f59e0b] text-slate-950 border-[#fde68a] shadow-[0_0_16px_rgba(245,158,11,0.45)]'
                               : 'bg-white/[0.05] hover:bg-white/[0.12] border-white/10 text-slate-200'
@@ -907,7 +1062,10 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                 </div>
 
                 {/* Lista de Episódios Específicos da Temporada Selecionada */}
-                <div className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-2.5">
+                <div
+                  key={`season-${browsingSeason}`}
+                  className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-2.5 tv-panel-enter"
+                >
                   {episodesInBrowsingSeason.length === 0 ? (
                     <p className="text-sm text-slate-400 text-center py-8">
                       {t.noEpisodesInSeason}
@@ -959,7 +1117,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                             </div>
 
                             <h4 className="font-display text-sm sm:text-base font-bold text-white leading-snug mt-0.5">
-                              {ep.episodeTitle || `${t.episode} ${epNumber}`}
+                              {driveEpisodeNames[ep.id] || ep.episodeTitle || `${t.episode} ${epNumber}`}
                             </h4>
 
                             {ep.synopsis && (
@@ -975,7 +1133,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                 </div>
               </div>
             ) : (
-              <>
+              <div key="catalog-panel" className="flex-1 min-h-0 flex flex-col tv-panel-enter">
                 <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10 shrink-0">
                   <h3 className="font-display text-xl font-bold text-white">
                     {t.catalogTitle} ({displayCards.length})
@@ -991,7 +1149,10 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     </p>
                   </div>
                 ) : (
-                  <div className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-3">
+                  <div
+                    key={`catalog-${filter}`}
+                    className="flex-1 min-h-0 overflow-y-auto tv-scroll pr-1 space-y-3 tv-panel-enter"
+                  >
                     {displayCards.map(({ item, firstEpisodeId, episodeCount, seasonCount }) => {
                       const isSameSeries =
                         (item.category === 'Série' || item.category === 'Anime') &&
@@ -1136,7 +1297,7 @@ export function CinemaTab({ catalog, searchQuery, onOpenAdmin, t }: CinemaTabPro
                     })}
                   </div>
                 )}
-              </>
+              </div>
             )}
           </div>
         )}

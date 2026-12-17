@@ -20,10 +20,11 @@ import {
 
 interface GamesTabProps {
   searchQuery: string;
+  onSyncGame?: (embedUrl: string) => void;
   t: Translations['games'];
 }
 
-export function GamesTab({ searchQuery, t }: GamesTabProps) {
+export function GamesTab({ searchQuery, onSyncGame, t }: GamesTabProps) {
   const [activeGame, setActiveGame] = useState<GameItem | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -49,6 +50,10 @@ export function GamesTab({ searchQuery, t }: GamesTabProps) {
 
   const handleLaunchGame = (game: GameItem) => {
     playPlayStart();
+    if (onSyncGame) {
+      onSyncGame(game.embedUrl);
+      return;
+    }
     setActiveGame(game);
     setReloadNonce((n) => n + 1);
   };

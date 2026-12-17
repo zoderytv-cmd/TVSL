@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
@@ -7,6 +8,7 @@ import {
   EyeOff,
   Gamepad2,
   Globe,
+  Home,
   LayoutGrid,
   MonitorPlay,
   Radio,
@@ -27,11 +29,13 @@ import { ExternalLaunchModal } from './components/ExternalLaunchModal';
 import { GamesTab } from './components/GamesTab';
 import { GoogleTab } from './components/GoogleTab';
 import { LiveTvTab } from './components/LiveTvTab';
+import { NexusLogo } from './components/NexusLogo';
 import { PersistentRadioBar } from './components/PersistentRadioBar';
 import { PrimfeedTab } from './components/PrimfeedTab';
 import { RadioTab } from './components/RadioTab';
 import { StoreTab } from './components/StoreTab';
 import { StreamingTab } from './components/StreamingTab';
+import { UnifiedSyncPlayer } from './components/UnifiedSyncPlayer';
 import { YouTubeTab } from './components/YouTubeTab';
 import {
   DEFAULT_ADMIN_PIN,
@@ -44,9 +48,20 @@ import type {
   CatalogItem,
   PendingExternalRedirect,
   RadioStation,
+  SeriesAdminPreset,
   TvTab,
 } from './types/tv';
 import { buildGoogleSearchUrl } from './utils/mediaLinks';
+import {
+  fetchTvRow,
+  getTvUuidFromUrl,
+  normalizeTvMode,
+  notifyLslPrim,
+  subscribeTvRow,
+  type TvSyncPatch,
+  type TvSyncRow,
+  writeTvState,
+} from './utils/supabaseTvSync';
 import {
   playActionClick,
   playBackAction,
@@ -186,7 +201,27 @@ function loadInitialCatalog(): CatalogItem[] {
   }
 
   // Remove antiga entrada de pasta caso exista no localStorage para exibir apenas os episódios diretos
-  const cleanedStored = stored.filter((item) => item.id !== 'curated-big-bang-theory');
+  const tbbtDefaultsById = new Map(
+    DEFAULT_CATALOG.filter((item) => item.id.startsWith('curated-tbbt-')).map((item) => [
+      item.id,
+      item,
+    ])
+  );
+  let migratedCurated = false;
+  const cleanedStored = stored
+    .filter((item) => item.id !== 'curated-big-bang-theory')
+    .map((item) => {
+      const target = tbbtDefaultsById.get(item.id);
+      if (target && item.episodeTitle?.startsWith('Ep. ')) {
+        migratedCurated = true;
+        return {
+          ...item,
+          episode: target.episode,
+          episodeTitle: target.episodeTitle,
+        };
+      }
+      return item;
+    });
   const hadOldFolder = cleanedStored.length !== stored.length;
 
   const seededIds = new Set(readStoredJson<string[]>(STORAGE_KEYS.CATALOG_SEEDED_IDS, []));
@@ -195,7 +230,7 @@ function loadInitialCatalog(): CatalogItem[] {
     (item) => !item.isSample && !seededIds.has(item.id) && !existingIds.has(item.id)
   );
 
-  if (newlyCurated.length > 0 || hadOldFolder) {
+  if (newlyCurated.length > 0 || hadOldFolder || migratedCurated) {
     const nextSeeded = [...Array.from(seededIds), ...newlyCurated.map((item) => item.id)];
     try {
       window.localStorage.setItem(STORAGE_KEYS.CATALOG_SEEDED_IDS, JSON.stringify(nextSeeded));
@@ -210,8 +245,27 @@ function loadInitialCatalog(): CatalogItem[] {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TvTab>('cinema');
+  const [navDirection, setNavDirection] = useState<'next' | 'prev'>('next');
   const [searchQuery, setSearchQuery] = useState('');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isMenuRendered, setIsMenuRendered] = useState(false);
+  const [isMenuClosing, setIsMenuClosing] = useState(false);
+  const [hoveredMenuId, setHoveredMenuId] = useState<TvTab | null>(null);
+
+  useEffect(() => {
+    if (isMenuOpen) {
+      setIsMenuRendered(true);
+      setIsMenuClosing(false);
+      return;
+    }
+    if (!isMenuRendered) return;
+    setIsMenuClosing(true);
+    const timer = window.setTimeout(() => {
+      setIsMenuRendered(false);
+      setIsMenuClosing(false);
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [isMenuOpen, isMenuRendered]);
 
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -406,7 +460,142 @@ export default function App() {
 
   const [adultUnlocked, setAdultUnlocked] = useState(false);
   const [isAdminOpen, setIsAdminOpen] = useState(false);
+  const [adminSeriesPreset, setAdminSeriesPreset] = useState<SeriesAdminPreset | null>(null);
   const [pendingRedirect, setPendingRedirect] = useState<PendingExternalRedirect | null>(null);
+
+  // Sincronização em tempo real via Supabase (?tv=TV_UUID) + LSL HTTP-in
+  const [tvUuid] = useState<string>(() => getTvUuidFromUrl());
+  const hasExistingTvRowRef = useRef(false);
+  const [tvRow, setTvRow] = useState<TvSyncRow>(() => ({
+    tv_uuid: getTvUuidFromUrl(),
+    mode: 'home',
+    media_url: '',
+    is_playing: false,
+    video_time: 0,
+  }));
+
+  useEffect(() => {
+    if (!tvUuid) return;
+    let active = true;
+
+    void fetchTvRow(tvUuid).then((initialRow) => {
+      if (!active || !initialRow) return;
+      hasExistingTvRowRef.current = true;
+      setTvRow(initialRow);
+    });
+
+    const unsubscribe = subscribeTvRow(tvUuid, (updatedRow) => {
+      if (!active) return;
+      hasExistingTvRowRef.current = true;
+      setTvRow((prev) => ({
+        ...prev,
+        ...updatedRow,
+      }));
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [tvUuid]);
+
+  const syncedMode = normalizeTvMode(tvRow.mode);
+
+  const handleSyncPatch = useCallback(
+    async (patch: TvSyncPatch) => {
+      const nowIso = new Date().toISOString();
+      setTvRow((prev) => ({
+        ...prev,
+        ...patch,
+        updated_at: nowIso,
+      }));
+
+      if (!tvUuid) return;
+      const saved = await writeTvState(tvUuid, patch, hasExistingTvRowRef.current);
+      if (saved) {
+        hasExistingTvRowRef.current = true;
+        setTvRow(saved);
+      }
+    },
+    [tvUuid]
+  );
+
+  const handleSyncYouTube = useCallback(
+    (youtubeUrl: string) => {
+      void handleSyncPatch({
+        mode: 'youtube',
+        media_url: youtubeUrl,
+        is_playing: true,
+        video_time: 0,
+      });
+    },
+    [handleSyncPatch]
+  );
+
+  const handleSyncVideo = useCallback(
+    async (videoUrl: string) => {
+      await handleSyncPatch({
+        mode: 'video',
+        media_url: videoUrl,
+        is_playing: true,
+        video_time: 0,
+      });
+    },
+    [handleSyncPatch]
+  );
+
+  const handleSyncGame = useCallback(
+    async (embedUrl: string) => {
+      await handleSyncPatch({
+        mode: 'game',
+        media_url: embedUrl || './re3.html',
+        is_playing: true,
+        video_time: 0,
+      });
+      if (tvRow.lsl_http_url) {
+        await notifyLslPrim(tvRow.lsl_http_url, `${window.location.origin}/re3.html`);
+      }
+    },
+    [handleSyncPatch, tvRow.lsl_http_url]
+  );
+
+  const handleActivateExternalUrl = useCallback(
+    async (externalUrl: string) => {
+      await handleSyncPatch({
+        mode: 'external',
+        media_url: externalUrl,
+        is_playing: false,
+        video_time: 0,
+      });
+      if (tvRow.lsl_http_url) {
+        await notifyLslPrim(tvRow.lsl_http_url, externalUrl);
+      }
+    },
+    [handleSyncPatch, tvRow.lsl_http_url]
+  );
+
+  const handleOpenExternalTarget = useCallback(
+    (target: PendingExternalRedirect) => {
+      if (tvUuid) {
+        void handleActivateExternalUrl(target.url);
+        return;
+      }
+      setPendingRedirect(target);
+    },
+    [tvUuid, handleActivateExternalUrl]
+  );
+
+  const handleReturnHome = useCallback(async () => {
+    await handleSyncPatch({
+      mode: 'home',
+      media_url: '',
+      is_playing: false,
+      video_time: 0,
+    });
+    if (tvRow.lsl_http_url && tvUuid) {
+      await notifyLslPrim(tvRow.lsl_http_url, `${window.location.origin}/?tv=${tvUuid}`);
+    }
+  }, [handleSyncPatch, tvRow.lsl_http_url, tvUuid]);
 
   const handleTopSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -418,7 +607,12 @@ export default function App() {
       activeTab !== 'streaming' &&
       activeTab !== 'games'
     ) {
-      window.location.href = buildGoogleSearchUrl(searchQuery);
+      const searchUrl = buildGoogleSearchUrl(searchQuery);
+      if (tvUuid) {
+        void handleActivateExternalUrl(searchUrl);
+      } else {
+        window.location.href = searchUrl;
+      }
     }
   };
 
@@ -507,13 +701,16 @@ export default function App() {
   const selectChannel = useCallback(
     (nextTab: TvTab) => {
       if (nextTab !== activeTab) {
+        const currentIdx = navItems.findIndex((item) => item.id === activeTab);
+        const nextIdx = navItems.findIndex((item) => item.id === nextTab);
+        setNavDirection(currentIdx !== -1 && nextIdx !== -1 && nextIdx < currentIdx ? 'prev' : 'next');
         playChannelSwitch();
         setActiveTab(nextTab);
       } else {
         playActionClick();
       }
     },
-    [activeTab]
+    [activeTab, navItems]
   );
 
   const stepChannel = useCallback(
@@ -522,6 +719,7 @@ export default function App() {
       const nextIdx = (idx + delta + navItems.length) % navItems.length;
       const next = navItems[nextIdx];
       if (next) {
+        setNavDirection(delta < 0 ? 'prev' : 'next');
         playDpadStep(delta > 0 ? 'next' : 'prev');
         setActiveTab(next.id);
       }
@@ -543,6 +741,7 @@ export default function App() {
       if (e.key === 'Escape' && isMenuOpen) {
         playModalClose();
         setIsMenuOpen(false);
+        setHoveredMenuId(null);
         return;
       }
       if (!isMenuOpen && !isAdminOpen && !pendingRedirect) {
@@ -605,17 +804,26 @@ export default function App() {
               <span>{t.header.menuBtn}</span>
             </button>
 
-            <div className="hidden sm:flex items-center gap-2.5 pl-1">
-              <div
-                className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-display font-bold text-base transition-colors duration-500"
-                style={{ backgroundColor: currentTheme.accentHex }}
+            <NexusLogo accentHex={currentTheme.accentHex} />
+
+            {(tvUuid || syncedMode !== 'home') && (
+              <button
+                type="button"
+                onMouseEnter={playNavHover}
+                onClick={() => {
+                  playBackAction();
+                  void handleReturnHome();
+                }}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  syncedMode !== 'home'
+                    ? 'bg-[#8b5cf6] border-[#c4b5fd] text-white shadow-[0_0_20px_rgba(139,92,246,0.55)]'
+                    : 'bg-white/[0.06] hover:bg-white/[0.14] border-white/15 text-slate-200'
+                }`}
               >
-                N
-              </div>
-              <span className="font-display text-xl font-bold tracking-tight text-white whitespace-nowrap">
-                NEXUS <span style={{ color: currentTheme.accentHex }}>TV</span>
-              </span>
-            </div>
+                <Home className="w-4 h-4" />
+                <span>{t.header.homeSmartTvBtn}</span>
+              </button>
+            )}
           </div>
 
           <form
@@ -647,7 +855,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  window.location.href = buildGoogleSearchUrl(searchQuery);
+                  const searchUrl = buildGoogleSearchUrl(searchQuery);
+                  if (tvUuid) {
+                    void handleActivateExternalUrl(searchUrl);
+                  } else {
+                    window.location.href = searchUrl;
+                  }
                 }}
                 className="px-3 py-1.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-slate-950 font-bold text-sm whitespace-nowrap shrink-0 cursor-pointer"
               >
@@ -730,6 +943,7 @@ export default function App() {
               onMouseEnter={playNavHover}
               onClick={() => {
                 playModalOpen();
+                setAdminSeriesPreset(null);
                 setIsAdminOpen(true);
               }}
               title={t.header.adminBtn}
@@ -768,7 +982,7 @@ export default function App() {
                   type="button"
                   onMouseEnter={playNavHover}
                   onClick={() => selectChannel(item.id)}
-                  className={`min-h-[44px] px-2.5 py-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs sm:text-sm xl:text-base font-semibold transition-all duration-200 whitespace-nowrap cursor-pointer ${
+                  className={`tv-tab-btn min-h-[44px] px-2.5 py-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs sm:text-sm xl:text-base font-semibold whitespace-nowrap cursor-pointer ${
                     isActive
                       ? theme.activeClass
                       : 'bg-white/[0.04] hover:bg-white/[0.1] border-white/10 text-slate-200 hover:text-white'
@@ -795,87 +1009,111 @@ export default function App() {
 
       {/* Palco Principal */}
       <main className="relative z-10 flex-1 min-h-0 px-4 sm:px-6 py-4 lg:overflow-hidden">
-        <div key={activeTab} className="h-full min-h-0 tv-stage-enter">
-          {activeTab === 'cinema' && (
-            <CinemaTab
-              catalog={catalog}
-              searchQuery={searchQuery}
-              onOpenAdmin={() => setIsAdminOpen(true)}
-              t={t.cinema}
+        {syncedMode !== 'home' ? (
+          <div key={`sync-${syncedMode}`} className="h-full min-h-0 tv-stage-enter">
+            <UnifiedSyncPlayer
+              tvState={tvRow}
+              activeMode={syncedMode}
+              onSyncPatch={handleSyncPatch}
+              onActivateExternal={handleActivateExternalUrl}
+              onReturnHome={handleReturnHome}
+              t={t.syncPlayer}
             />
-          )}
+          </div>
+        ) : (
+          <div
+            key={activeTab}
+            className={`h-full min-h-0 ${
+              navDirection === 'prev' ? 'tv-stage-enter-prev' : 'tv-stage-enter'
+            }`}
+          >
+            {activeTab === 'cinema' && (
+              <CinemaTab
+                catalog={catalog}
+                searchQuery={searchQuery}
+                onOpenAdmin={() => {
+                  setAdminSeriesPreset(null);
+                  setIsAdminOpen(true);
+                }}
+                onOpenAdminWithSeries={(preset) => {
+                  setAdminSeriesPreset(preset);
+                  setIsAdminOpen(true);
+                }}
+                onSyncVideo={tvUuid ? handleSyncVideo : undefined}
+                t={t.cinema}
+              />
+            )}
 
-          {activeTab === 'livetv' && (
-            <LiveTvTab
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.livetv}
-            />
-          )}
+            {activeTab === 'livetv' && (
+              <LiveTvTab onOpenExternal={handleOpenExternalTarget} t={t.livetv} />
+            )}
 
-          {activeTab === 'streaming' && (
-            <StreamingTab
-              searchQuery={searchQuery}
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.streaming}
-            />
-          )}
+            {activeTab === 'streaming' && (
+              <StreamingTab
+                searchQuery={searchQuery}
+                onOpenExternal={handleOpenExternalTarget}
+                t={t.streaming}
+              />
+            )}
 
-          {activeTab === 'games' && <GamesTab searchQuery={searchQuery} t={t.games} />}
+            {activeTab === 'games' && (
+              <GamesTab
+                searchQuery={searchQuery}
+                onSyncGame={tvUuid ? handleSyncGame : undefined}
+                t={t.games}
+              />
+            )}
 
-          {activeTab === 'radio' && (
-            <RadioTab
-              stations={allStations}
-              currentStation={currentStation}
-              isPlaying={isPlaying}
-              audioError={audioError}
-              searchQuery={searchQuery}
-              onSelectStation={(station) => void startPlayback(station)}
-              onTogglePlay={() => void handleTogglePlay()}
-              onAddCustomStation={handleAddCustomStation}
-              onDeleteCustomStation={handleDeleteCustomStation}
-              t={t.radio}
-            />
-          )}
+            {activeTab === 'radio' && (
+              <RadioTab
+                stations={allStations}
+                currentStation={currentStation}
+                isPlaying={isPlaying}
+                audioError={audioError}
+                searchQuery={searchQuery}
+                onSelectStation={(station) => void startPlayback(station)}
+                onTogglePlay={() => void handleTogglePlay()}
+                onAddCustomStation={handleAddCustomStation}
+                onDeleteCustomStation={handleDeleteCustomStation}
+                t={t.radio}
+              />
+            )}
 
-          {activeTab === 'store' && (
-            <StoreTab
-              searchQuery={searchQuery}
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.store}
-            />
-          )}
+            {activeTab === 'store' && (
+              <StoreTab
+                searchQuery={searchQuery}
+                onOpenExternal={handleOpenExternalTarget}
+                t={t.store}
+              />
+            )}
 
-          {activeTab === 'primfeed' && (
-            <PrimfeedTab
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.primfeed}
-            />
-          )}
+            {activeTab === 'primfeed' && (
+              <PrimfeedTab onOpenExternal={handleOpenExternalTarget} t={t.primfeed} />
+            )}
 
-          {activeTab === 'youtube' && (
-            <YouTubeTab
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.youtube}
-            />
-          )}
+            {activeTab === 'youtube' && (
+              <YouTubeTab
+                onOpenExternal={handleOpenExternalTarget}
+                onSyncYouTube={tvUuid ? handleSyncYouTube : undefined}
+                t={t.youtube}
+              />
+            )}
 
-          {activeTab === 'google' && (
-            <GoogleTab
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.google}
-            />
-          )}
+            {activeTab === 'google' && (
+              <GoogleTab onOpenExternal={handleOpenExternalTarget} t={t.google} />
+            )}
 
-          {activeTab === 'adult' && (
-            <AdultTab
-              isUnlocked={adultUnlocked}
-              onUnlock={() => setAdultUnlocked(true)}
-              onLock={() => setAdultUnlocked(false)}
-              onOpenExternal={(target) => setPendingRedirect(target)}
-              t={t.adult}
-            />
-          )}
-        </div>
+            {activeTab === 'adult' && (
+              <AdultTab
+                isUnlocked={adultUnlocked}
+                onUnlock={() => setAdultUnlocked(true)}
+                onLock={() => setAdultUnlocked(false)}
+                onOpenExternal={handleOpenExternalTarget}
+                t={t.adult}
+              />
+            )}
+          </div>
+        )}
       </main>
 
       {/* Dock de Áudio Persistente */}
@@ -905,77 +1143,218 @@ export default function App() {
       />
 
       {/* Quick TV App Launcher Overlay */}
-      {isMenuOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.header.menuTitle}
-          className="fixed inset-0 z-50 bg-[#06060d]/88 backdrop-blur-2xl flex items-center justify-center p-4 sm:p-8"
-        >
-          <div className="tv-modal-enter w-full max-w-6xl tv-glass-elevated rounded-3xl p-6 sm:p-8 flex flex-col gap-6 border border-white/15 max-h-[90vh] overflow-y-auto tv-scroll">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
-                  {t.header.menuTitle}
-                </h2>
-                <p className="text-base text-slate-400">{t.header.menuSubtitle}</p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playModalClose();
-                  setIsMenuOpen(false);
+      {isMenuRendered && (() => {
+        const focusedMenuTheme = TAB_THEMES[hoveredMenuId ?? activeTab];
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t.header.menuTitle}
+            className={`fixed inset-0 z-50 bg-[#06060d]/88 backdrop-blur-2xl flex items-center justify-center p-4 sm:p-8 ${
+              isMenuClosing ? 'tv-backdrop-exit pointer-events-none' : 'tv-backdrop-enter'
+            }`}
+          >
+            <div
+              className={`${
+                isMenuClosing ? 'tv-modal-exit' : 'tv-modal-enter'
+              } relative overflow-hidden w-full max-w-6xl tv-glass-elevated rounded-3xl p-6 sm:p-8 flex flex-col gap-6 border max-h-[90vh] overflow-y-auto tv-scroll transition-colors duration-300`}
+              style={{
+                borderColor: hoveredMenuId
+                  ? `${focusedMenuTheme.accentHex}70`
+                  : 'rgba(255,255,255,0.16)',
+                boxShadow: `0 28px 80px rgba(0,0,0,0.75), 0 0 48px ${focusedMenuTheme.accentHex}28, inset 0 1px 0 rgba(255,255,255,0.2)`,
+              }}
+            >
+              {/* Halo luminoso reativo no topo e fundo do painel */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                style={{
+                  background: `radial-gradient(circle at 12% 8%, ${focusedMenuTheme.accentHex}26, transparent 48%), radial-gradient(circle at 88% 92%, ${focusedMenuTheme.accentHex}18, transparent 45%)`,
                 }}
-                aria-label={t.header.closeMenu}
-                className="px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-base font-semibold text-white flex items-center gap-2 cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-                <span className="hidden sm:inline">{t.header.closeMenu}</span>
-              </button>
-            </div>
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] transition-all duration-300"
+                style={{
+                  background: `linear-gradient(90deg, transparent 0%, ${focusedMenuTheme.accentHex} 50%, transparent 100%)`,
+                  boxShadow: `0 0 22px ${focusedMenuTheme.accentHex}`,
+                }}
+              />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = activeTab === item.id;
-                const theme = TAB_THEMES[item.id];
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onMouseEnter={playNavHover}
-                    onClick={() => {
-                      selectChannel(item.id);
-                      setIsMenuOpen(false);
-                    }}
-                    className="tv-tile text-left rounded-2xl p-5 border flex flex-col justify-between gap-4 min-h-[145px] cursor-pointer transition-colors"
+              <div className="relative z-10 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div
+                    className="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 transition-all duration-300"
                     style={{
-                      backgroundColor: isActive ? `${theme.accentHex}28` : `${theme.bgHex}cc`,
-                      borderColor: isActive ? theme.accentHex : 'rgba(255,255,255,0.12)',
+                      backgroundColor: `${focusedMenuTheme.accentHex}24`,
+                      borderColor: `${focusedMenuTheme.accentHex}70`,
+                      color: focusedMenuTheme.accentHex,
+                      boxShadow: `0 0 22px ${focusedMenuTheme.accentHex}44`,
                     }}
                   >
-                    <div
-                      className="w-12 h-12 rounded-xl flex items-center justify-center border border-white/15"
-                      style={{ backgroundColor: `${theme.accentHex}26`, color: theme.accentHex }}
+                    <LayoutGrid className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                      {t.header.menuTitle}
+                    </h2>
+                    <p className="text-sm sm:text-base text-slate-300/85">
+                      {t.header.menuSubtitle}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onMouseEnter={playNavHover}
+                  onClick={() => {
+                    playModalClose();
+                    setIsMenuOpen(false);
+                    setHoveredMenuId(null);
+                  }}
+                  aria-label={t.header.closeMenu}
+                  className="px-4 py-2.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.15] border border-white/15 hover:border-white/30 text-base font-semibold text-white flex items-center gap-2 cursor-pointer shrink-0 transition-all duration-200 hover:-translate-y-0.5"
+                >
+                  <X className="w-5 h-5" />
+                  <span className="hidden sm:inline">{t.header.closeMenu}</span>
+                </button>
+              </div>
+
+              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-1">
+                {navItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  const isLit = hoveredMenuId === item.id;
+                  const isHighlighted = isLit || isActive;
+                  const theme = TAB_THEMES[item.id];
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onMouseEnter={() => {
+                        setHoveredMenuId(item.id);
+                        playNavHover();
+                      }}
+                      onMouseLeave={() =>
+                        setHoveredMenuId((prev) => (prev === item.id ? null : prev))
+                      }
+                      onFocus={() => setHoveredMenuId(item.id)}
+                      onBlur={() =>
+                        setHoveredMenuId((prev) => (prev === item.id ? null : prev))
+                      }
+                      onClick={() => {
+                        selectChannel(item.id);
+                        setIsMenuOpen(false);
+                        setHoveredMenuId(null);
+                      }}
+                      className={`group relative overflow-hidden text-left rounded-2xl p-5 border flex flex-col justify-between gap-4 min-h-[152px] cursor-pointer transition-all duration-200 ${
+                        isLit
+                          ? '-translate-y-1.5 scale-[1.022]'
+                          : isActive
+                            ? '-translate-y-0.5'
+                            : ''
+                      }`}
+                      style={{
+                        background: isLit
+                          ? `radial-gradient(circle at 18% 18%, ${theme.accentHex}38, transparent 62%), linear-gradient(145deg, ${theme.bgHex}f2, rgba(10, 12, 24, 0.96))`
+                          : isActive
+                            ? `radial-gradient(circle at 18% 18%, ${theme.accentHex}28, transparent 60%), linear-gradient(145deg, ${theme.bgHex}e6, rgba(10, 12, 24, 0.94))`
+                            : `linear-gradient(145deg, ${theme.bgHex}cc, rgba(10, 12, 24, 0.88))`,
+                        borderColor: isLit
+                          ? theme.accentHex
+                          : isActive
+                            ? `${theme.accentHex}cc`
+                            : 'rgba(255,255,255,0.12)',
+                        boxShadow: isLit
+                          ? `0 0 34px ${theme.accentHex}62, 0 16px 30px -10px ${theme.accentHex}50, inset 0 0 28px ${theme.accentHex}22, inset 0 1px 0 rgba(255,255,255,0.28)`
+                          : isActive
+                            ? `0 0 24px ${theme.accentHex}38, inset 0 0 20px ${theme.accentHex}18, inset 0 1px 0 rgba(255,255,255,0.18)`
+                            : 'inset 0 1px 0 rgba(255,255,255,0.08)',
+                      }}
                     >
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <h3 className="font-display text-xl font-bold text-white">
-                        {item.label}
-                      </h3>
-                      <p className="text-sm text-slate-300 line-clamp-2 mt-1">
-                        {item.description}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+                      {/* Feixe de luz superior na cor do canal */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 top-0 h-1 transition-opacity duration-200"
+                        style={{
+                          opacity: isHighlighted ? 1 : 0,
+                          background: `linear-gradient(90deg, transparent 0%, ${theme.accentHex} 50%, transparent 100%)`,
+                          boxShadow: `0 0 18px ${theme.accentHex}`,
+                        }}
+                      />
+
+                      <div className="relative z-10 flex items-start justify-between gap-3">
+                        <div
+                          className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all duration-200 ${
+                            isLit ? 'scale-110' : ''
+                          }`}
+                          style={{
+                            backgroundColor: isLit
+                              ? `${theme.accentHex}44`
+                              : `${theme.accentHex}26`,
+                            borderColor: isHighlighted
+                              ? theme.accentHex
+                              : 'rgba(255,255,255,0.16)',
+                            color: isLit ? '#ffffff' : theme.accentHex,
+                            boxShadow: isLit
+                              ? `0 0 24px ${theme.accentHex}85`
+                              : isActive
+                                ? `0 0 14px ${theme.accentHex}44`
+                                : undefined,
+                          }}
+                        >
+                          <Icon className="w-6 h-6" />
+                        </div>
+
+                        <div
+                          className="w-8 h-8 rounded-lg border flex items-center justify-center transition-all duration-200"
+                          style={
+                            isLit
+                              ? {
+                                  backgroundColor: `${theme.accentHex}38`,
+                                  borderColor: theme.accentHex,
+                                  color: '#ffffff',
+                                  boxShadow: `0 0 16px ${theme.accentHex}66`,
+                                }
+                              : isActive
+                                ? {
+                                    backgroundColor: `${theme.accentHex}26`,
+                                    borderColor: `${theme.accentHex}88`,
+                                    color: theme.accentHex,
+                                  }
+                                : {
+                                    backgroundColor: 'rgba(255,255,255,0.04)',
+                                    borderColor: 'rgba(255,255,255,0.1)',
+                                    color: 'rgba(148,163,184,0.7)',
+                                  }
+                          }
+                        >
+                          <ArrowUpRight
+                            className="w-4 h-4 transition-transform duration-200"
+                            style={{
+                              transform: isLit ? 'translate(1px, -1px)' : undefined,
+                            }}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="relative z-10">
+                        <h3 className="font-display text-xl font-bold text-white tracking-tight transition-colors">
+                          {item.label}
+                        </h3>
+                        <p className="text-sm text-slate-300/90 line-clamp-2 mt-1 leading-snug">
+                          {item.description}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Modal Admin */}
       <AdminCatalogModal
@@ -983,12 +1362,14 @@ export default function App() {
         onClose={() => {
           playModalClose();
           setIsAdminOpen(false);
+          setAdminSeriesPreset(null);
         }}
         catalog={catalog}
         adminPin={adminPin}
         onUpdateCatalog={setCatalog}
         onRestoreDefaults={() => setCatalog(DEFAULT_CATALOG)}
         onUpdatePin={handleUpdatePin}
+        seriesPreset={adminSeriesPreset}
         t={t.admin}
         categoriesT={t.cinema.categories}
       />
