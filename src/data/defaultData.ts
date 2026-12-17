@@ -2,6 +2,7 @@ import horizonteCover from '../assets/images/cinema_horizonte_orbital_1797403197
 import neoVeridiaCover from '../assets/images/series_neo_veridia_1797403197601.jpg';
 import laminaAstralCover from '../assets/images/anime_lamina_astral_1797403197503.jpg';
 import bigBangCover from '../assets/images/series_big_bang_cover_1797439305725.jpg';
+import ilhaTesouroCover from '../assets/images/series_ilha_tesouro_1797506989809.jpg';
 import type {
   CatalogItem,
   ExternalPlatform,
@@ -36,6 +37,7 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
       'https://www.googleapis.com/drive/v3/files/1dkPnIEnn_4QejzlFfyuyKJy--tJ_wFbi?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
     embedUrl:
       'https://www.googleapis.com/drive/v3/files/1dkPnIEnn_4QejzlFfyuyKJy--tJ_wFbi?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    coverUrl: ilhaTesouroCover,
     isFolder: false,
     isSample: false,
   },
@@ -50,6 +52,7 @@ export const DEFAULT_CATALOG: CatalogItem[] = [
       'https://www.googleapis.com/drive/v3/files/1nigsYSpDPA5_loh_cBfFTdrRUDr_ZVqW?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
     embedUrl:
       'https://www.googleapis.com/drive/v3/files/1nigsYSpDPA5_loh_cBfFTdrRUDr_ZVqW?alt=media&key=AIzaSyAYZ-acIesnyN86RBD71N2qHjrP90wvnFE',
+    coverUrl: ilhaTesouroCover,
     isFolder: false,
     isSample: false,
   },

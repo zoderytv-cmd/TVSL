@@ -214,6 +214,12 @@ function loadInitialCatalog(): CatalogItem[] {
   const seededIds = new Set(readStoredJson<string[]>(STORAGE_KEYS.CATALOG_SEEDED_IDS, []));
   const needsIlhaMigration = !seededIds.has(ilhaMigrationKey);
 
+  const curatedCoverById = new Map(
+    DEFAULT_CATALOG.filter((item) => item.id.startsWith('curated-ilha-tesouro-') && item.coverUrl).map(
+      (item) => [item.id, item.coverUrl as string]
+    )
+  );
+
   let migratedCurated = false;
   const cleanedStored = stored
     .filter((item) => {
@@ -231,6 +237,14 @@ function loadInitialCatalog(): CatalogItem[] {
           ...item,
           episode: target.episode,
           episodeTitle: target.episodeTitle,
+        };
+      }
+      const defaultCover = curatedCoverById.get(item.id);
+      if (defaultCover && !item.coverUrl) {
+        migratedCurated = true;
+        return {
+          ...item,
+          coverUrl: defaultCover,
         };
       }
       return item;
